@@ -30,13 +30,18 @@ TITLES = [
     ('vine', .1, 1.5, 'LOOKING BACK AT', 'THE LAST EDITION', .055, .90, 4, .056, 6, 0, 1),
     ('break', 1.7, 2.85, 'NOW IT IS TIME FOR', 'SOMETHING NEW', .60, .22, 11, .066, -10, 0, 0),
     ('rise', 1.25, 3, 'THE NEW EDITION', 'HACKFEST 4.0', .055, .175, 9, .066, 5, 0, 1),
-    ('night', .4, 4, 'BUILD. INNOVATE. COLLABORATE.', '36 HOURS', .055, .40, 13, .085, 3, 0, 0),
+    ('night', 0.1, 1, 'DAY 1, 10:10 AM', 'IDEA PITCHING', .055, .40, 13, .078, 3, 0, 0),
+    ('night', 1.05, 2, 'DAY 1, 5 PM', 'PROTOTYPE', .055, .40, 13, .078, 3, 0, 0),
+    ('night', 2.05, 3, 'BUILD THROUGH THE NIGHT', '36 HOURS', .055, .40, 13, .078, 3, 0, 0),
+    ('night', 3.05, 4, 'DAY 2, 8 AM', 'PRODUCT', .055, .40, 13, .078, 3, 0, 0),
+    ('night', 4.05, 5, 'DAY 2, 11:30 AM', 'BUSINESS ROUND', .055, .40, 13, .078, 3, 0, 0),
+    ('night', 5.05, 6, '18 FINALIST TEAMS', 'THE FINAL ROUND', .055, .40, 13, .078, 3, 0, 0),
     ('convener', .3, 2.25, '@', '@', .575, .27, 7, .068, -4, 0, 0),
     ('principal', .3, 2.25, '@', '@', .055, .27, 7, .068, 4, 0, 0),
     ('team', .25, 2.5, '@', '@', .05, .14, 8, .050, 3, 0, 0),
     ('team', .55, 2.5, '@2', '@', .53, .14, 8, .050, -3, 0, 0),
     ('life', .25, 2, 'OUT OF THE PAPER', 'INTO REAL LIFE', .075, .84, 8, .080, 5, 0, 1),
-    ('hall', .5, 2.6, 'CMR AUDITORIUM', 'YOUR SEAT IS READY', .285, .90, 7, .074, 0, 0, 0),
+    ('hall', .4, 2, 'CENTRAL AUDITORIUM', 'YOUR SEAT IS READY', .285, .90, 7, .074, 0, 0, 0),
 ]
 CAP = .73   # Height of a capital as a share of the font size
 FONT = lambda size, kept={}: kept.setdefault(size, ImageFont.truetype(str(HERE / 'art/stencil.ttf'), size))

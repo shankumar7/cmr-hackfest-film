@@ -125,7 +125,7 @@ class Stage(Hall):
     def build(self, p): s = p.Set(self.plan, self.plan_at, self.printed); p.hall(s, 99, True); self.p = p; return s
     def camera(self, t): k = S(-.9, self.T + .9, t); return mix((-1.9, 15.6, 2.95), (0, 6.6, 3.05), k), mix((-.5, -6, 2.6), (0, -11, 3.15), k), 56, -2 + 2 * k, mix((-1.5, 9, 1.8), (0, -11, 3.5), S(.6, 3.0, t)), .055
     def light(self, s, t):
-        f = lambda a: S(a, a + .06, t) * (1 - .8 * S(a + .12, a + .16, t) + .8 * S(a + .20, a + .25, t)); self.p.stage_light(s, .55 + .45 * S(0, .1, t) - .35 * S(1.25 * BAR, 1.5 * BAR, t), f(.5 * BAR), f(1.5 * BAR)); self.p.live(s, t, BEAT)
+        f = lambda a: S(a, a + .06, t) * (1 - .8 * S(a + .12, a + .16, t) + .8 * S(a + .20, a + .25, t)); self.p.stage_light(s, .55 + .45 * S(0, .1, t) - .35 * S(.5 * BAR, .75 * BAR, t), f(.25 * BAR), f(.75 * BAR)); self.p.live(s, t, BEAT)
 
 class Vine(Hall):
     """The last edition: the sign with its vines before the stage, the guests behind it."""
@@ -160,7 +160,9 @@ class Night(Shot):
     exposure = .1
     def build(self, p): s = p.Set(self.plan, self.plan_at, self.printed); p.night(s); self.p = p; return s
     def camera(self, t): k = S(-1.5, self.T + 1.5, t); return mix((3.3, -2.9, 1.75), (-.2, .2, 2.65), k), mix((.6, 9, 1.9), (-.4, 13, 2.45), k), 58, 3 - 3 * k, mix((1.8, 4.7, 1.2), (0, 10, 2), k), .05
-    def light(self, s, t): self.p.hours(s, S(-.3, 1.12, t / self.T) / S(-.3, 1.12, 1) if t < self.T else 1); self.p.live(s, t, BEAT)
+    WHEN = [(0, 0), (.22, 4.1), (.95, 5.4), (1.12, 11), (1.92, 12.6), (2.0, 13), (2.96, 25), (3.12, 26), (3.92, 27.3), (4.12, 29.5), (4.92, 30.6), (5.12, 32), (6, 33.4)]   # bars, hours: the rounds of the timetable, with the night between them
+    def hour(self, t): b = t / BAR; return next((mix(h, i, (b - a) / (c - a)) for (a, h), (c, i) in zip(self.WHEN, self.WHEN[1:]) if b < c), self.WHEN[-1][1])
+    def light(self, s, t): self.p.hours(s, self.hour(t)); self.p.live(s, t, BEAT)
 class Team(Shot):
     """The coordinators step up, one after the other on the beat."""
     printed = ('floor',); exposure = -.35
@@ -209,7 +211,7 @@ def assemble(s, t):
 ORDER = [('table', 2, Table), ('arch', 3, Arch), ('palms', 2, Palms), ('arrive', 1.5, Arrive), ('medal', 1.5, Medal), ('block', 2, Block),
          ('unroll', 2, Unroll), ('launch', 2, Launch), ('themes', 4, Themes),
          ('vine', 1.5, Vine), ('honour', 1.5, Honour), ('group', 2, Group), ('break', 3, Break),
-         ('rise', 3, Rise), ('night', 4, Night), ('principal', 2.25, Principal), ('convener', 2.25, Convener), ('team', 2.5, Team), ('hall', 3, Hall), ('stage', 3, Stage), ('life', None, None), ('end', None, End)]   # life: the real campus, filmed; cut.py lays it in
+         ('rise', 3, Rise), ('night', 6, Night), ('principal', 2.25, Principal), ('convener', 2.25, Convener), ('team', 2.5, Team), ('hall', 2, Hall), ('stage', 2, Stage), ('life', None, None), ('end', None, End)]   # life: the real campus, filmed; cut.py lays it in
 LAST_SHOT = at_bar(59) - HIT   # The silence before the last chord
 SHOTS, at = {}, 0.0
 for name, bars, kind in ORDER:

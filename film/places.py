@@ -351,11 +351,11 @@ def night(s):
     for i in range(12): a = i * math.pi / 6; o = s.shape('mark', [[(-.028, -.95), (.028, -.95), (.028, -.76 if i % 3 else -.68), (-.028, -.76 if i % 3 else -.68)]], 'ink', .03); o.location = at - Vector((0, .08, 0)); o.rotation_euler = (math.pi / 2, a, 0)
     s.hand = s.shape('hand', [[(-.05, .16), (.05, .16), (.022, -.80), (-.022, -.80)]], 'red', .03); s.hand.location = at - Vector((0, .12, 0)); o = s.shape('hub', [ring(.085, 24)], 'red', .05); o.location = at - Vector((0, .13, 0))
     s.text('HOUR', 'stencil.ttf', .62, (5.2, BACK - .13, 4.62), 'ink', .02); s.hours = [s.text(f'{i:02}', 'stencil.ttf', 1.75, (5.2, BACK - .13, 3.02), 'red', .03) for i in range(1, 37)]
-def hours(s, share):
-    """Share of the 36 hours that are over: the hand, the number, and the light of a day, a night and a day."""
-    h = min(35.999, 36 * share); s.hand.rotation_euler = (math.pi / 2, h * math.pi / 6, 0); day = max(0, math.cos(h / 24 * 2 * math.pi)) ** .7
+def hours(s, h):
+    """h: how many of the 36 hours are over; they begin at six in the morning. The hand, the number, and the light of a day, a night and a day."""
+    h = min(35.999, h); clock = (6 + h) % 24; s.hand.rotation_euler = (math.pi / 2, clock * math.pi / 6, 0); day = max(0, math.cos((clock - 12.5) / 24 * 2 * math.pi)) ** .7
     for i, o in enumerate(s.hours): o.hide_render = i != int(h)
-    s.fill(.012 + .10 * day, W); a = (h % 24) / 24 * 2 - (2 if h % 24 > 12 else 0)      # from -1 to 1 around noon
+    s.fill(.012 + .10 * day, W); a = (clock - 12.5) / 12      # from -1 to 1 around noon
     s.lamp('sun', (-24, 5 - 14 * a, 11), (0, 6 + 3 * a, .8), 9000 * day, .5, (1, .98, .95), 60)
     for i, y in enumerate((1.6, 4.7, 7.8, 10.9)): o = s.lamp(f'desk{i}', (0, y, 5.6), (0, y, 0), 420 * (1 - .75 * day), 1, W, 150); o.data.shape = 'RECTANGLE'; o.data.size = 13; o.data.size_y = .15
     s.lamp('wall', (0, 10, 5.6), (0, 15, 4.2), 150 * (1 - .4 * day), 1.0, W, 100); glow(s, 'tube', 9 * (1 - .8 * day)); glow(s, 'page', 2.6 - 1.2 * day)
