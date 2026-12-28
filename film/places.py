@@ -447,7 +447,7 @@ def rain(s, t):
 
 def launch(s):
     """The day the banner fell open: everyone stands under it, paper falls and balloons go up."""
-    block(s, 1.0); r = s.r; n = 27
+    block(s, 1.0); s.mixed = True; r = s.r; n = 27
     for i in range(n): x = -4.05 + i * 8.1 / (n - 1); person(s, x, -2.75 - .55 * (abs(x) / 4) ** 2 + r.uniform(-.05, .05), .60, -x * 5, 'hold' if i in (12, 14) else 'stand' if i == 13 else r.choice(('cheer', 'clap', 'stand', 'cheer')))
     for i in range(15): person(s, -3.5 + i * .5 + r.uniform(-.06, .06), -2.32 - .3 * (abs(-3.5 + i * .5) / 4) ** 2, .64, 0, r.choice(('cheer', 'clap')))
     s.box('board', -.44, -2.95, .22, .44, -2.93, .50); s.cut(.004, 'board'); say(s, 'CMR HACKFEST 4.0', .085, (0, -2.955, .33), 'red')

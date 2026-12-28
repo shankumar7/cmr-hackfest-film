@@ -132,7 +132,7 @@ class Palms(Shot):
     def light(self, s, t): self.p.palms_light(s, 1); self.p.live(s, t, BEAT)
 class Launch(Block):
     """The launch of the banner, in card: people cheer under it, paper falls, balloons go up."""
-    printed = ('road',); share = 1.0; exposure = .15
+    printed = ('road',); share = 1.0; exposure = -.1
     def build(self, p): s = p.Set(self.plan, self.plan_at, self.printed); p.launch(s); self.p = p; return s
     def camera(self, t): k = S(-.6, self.T + .6, t); return mix((-2.5, -7.4, .62), (1.5, -7.0, .95), k), mix((-.5, -1.5, 1.12), (.15, -1.5, 1.30), k), 55, -3 + 4 * k, (0, -2.7, .5), .055
     def light(self, s, t): self.p.block_light(s, .8); s.lamp('people', (3.6, -8.5, 4.6), (0, -2.6, .5), 330, .2, (.98, .98, 1), 60, 'SPOT'); self.windows(s, 1); hang(s, 1, t + 1); self.p.live(s, t, BEAT); self.p.rain(s, t); self.p.lift(s, t)
