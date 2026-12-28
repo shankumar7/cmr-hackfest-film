@@ -1,7 +1,7 @@
 """Shares the pictures between machines: parts.py PART PARTS [SHOT ...] prints 'SHOT FROM:TO' for one of them."""
 import sys
 from shots import SHOTS
-COST = dict(table=5, arch=9, avenue=12, tower=9, medal=6, block=9, unroll=9, themes=9, push=10, numbers=8, air=10, old=5, rise=9, sign=9, gate=10, arrive=11, palms=12, launch=11, hall=9, stage=9, end=10); COST.update({'break': 5, 'themes2': 9, 'right': 8, 'low': 9})   # Seconds for a picture, in relation to each other
+COST = dict(table=6, arch=8, avenue=9, tower=7, medal=6, block=12, unroll=11, themes=10, gate=10, push=6, numbers=10, arrive=10, air=7, old=5, rise=8, sign=9, palms=12, launch=13, themes2=11, right=10, low=6, hall=12, stage=12, end=9); COST['break'] = 6   # Seconds for a picture, in relation to each other
 START = 25   # Building a set costs about this much
 def share(part, parts, wanted=(), step=1):
     every = [(n, f) for n, (a, b, s) in SHOTS.items() if s and (not wanted or n in wanted) for f in range(0, b - a, step)]

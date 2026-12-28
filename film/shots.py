@@ -87,7 +87,7 @@ class Block(Shot):
 class Unroll(Block):
     """The drop: the banner falls open."""
     share = 1.0; exposure = .3
-    def camera(self, t): k = 1 - math.exp(-t * 1.1); return mix((1.3, -7.4, .6), (1.9, -9.6, .8), k), mix((0, 0, 4.7), (-.1, 0, 3.6), k), 64, 4, (0, 0, 4), .07
+    def camera(self, t): k = .72 * (1 - math.exp(-t * 1.5)) + .28 * t / self.T; return mix((1.2, -7.2, .6), (2.5, -10.2, 1.0), k), mix((0, 0, 4.7), (-.1, 0, 3.6), k), 64, 5 - 4 * k, (0, 0, 4), .07
     def light(self, s, t):
         self.p.block_light(s, 1); self.windows(s, 1); k = min(1, t / .55); k = k * k; k = k if t < .55 else 1 + .02 * math.exp(-(t - .55) * 4) * math.sin((t - .55) * 22); hang(s, max(.03, k), t)
 class Themes(Block):
@@ -113,7 +113,7 @@ class Break(Old):
 class Rise(Front):
     """The second drop: the new sign puts itself together in the round garden, on the beats."""
     exposure = -.3
-    def camera(self, t): k = 1 - math.exp(-t * .8); return mix((-1.6, -11.4, .95), (-2.6, -13.8, 1.05), k), mix((0, -7, 1.9), (.1, -5, 2.2), k), 52, -5 + 4 * k, (0, -7.2, 1.7), .10
+    def camera(self, t): k = .60 * (1 - math.exp(-t * 1.4)) + .40 * t / self.T; return mix((-1.3, -11.2, .85), (-3.3, -14.2, 1.15), k), mix((0, -7, 1.9), (.1, -5, 2.2), k), 52, -5 + 4 * k, (0, -7.2, 1.7), .10
     def light(self, s, t):
         self.p.front_light(s, .8); self.windows(s, 1); s.lamp('sign', (-4, -13, 4.5), (0, -7.2, 1.7), 420, .2, (1, .99, .97), 45, 'SPOT'); assemble(s, t)
 class Sign(Front):

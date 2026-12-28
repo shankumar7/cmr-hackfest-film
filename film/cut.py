@@ -24,7 +24,7 @@ TITLES = [
     ('avenue', .3, 3, 'FROM ACROSS INDIA', '950+ PARTICIPANTS', .37, .27, 16, .070, 0, 0, 2),
     ('tower', 1.1, 2.5, 'FROM 4,400+ REGISTRATIONS', '191 TEAMS', .67, .19, 10, .080, -10, 0, 4),
     ('medal', .5, 2.5, 'SILVER JUBILEE', '2002 - 2027', .05, .34, 5, .072, 10, 0, 3),
-    ('block', .8, 3.5, 'A NATIONAL LEVEL HACKATHON', '36 HOURS', .20, .165, 11, .062, 4, 0, 2),
+    ('block', 2.0, 3.9, 'A NATIONAL LEVEL HACKATHON', '36 HOURS', .20, .165, 11, .062, 4, 0, 2),
     ('push', .1, 2, 'JANUARY 2027', '8 & 9', .72, .23, 16, .100, -8, 0, 0),
     ('old', .5, 2.5, 'THE LAST EDITION', 'HACKFEST 3.0', .66, .30, 12, .070, -10, 0, 0),
     ('break', 2.3, 4.0, 'NOW IT IS TIME FOR', 'SOMETHING NEW', .60, .22, 11, .066, -10, 0, 0),
