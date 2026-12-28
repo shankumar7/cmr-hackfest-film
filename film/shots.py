@@ -3,11 +3,11 @@
     python shots.py SHOT FROM:TO[:STEP] WIDTH SAMPLES FOLDER      draws pictures of a shot
 """
 import math, os, sys
-BPM = 100.0; BAR = 240 / BPM; BEAT = BAR / 4; RATE = 30; LEAD = .72; FILM = 119.5   # LEAD: the first bar begins here
+BPM = 100.0; BAR = 240 / BPM; BEAT = BAR / 4; RATE = 30; LEAD = .72; FILM = 149.5   # LEAD: the first bar begins here
 HIT = 8 / 9   # The last chord comes this long after the start of the last shot
 at_bar = lambda n: LEAD + n * BAR
 # The song is shortened where nobody sings, a little before a bar: (second of the song, seconds taken). From the last chorus on it stays whole.
-MUSIC = [(0, at_bar(8) - .66), (at_bar(12) - .66, 12 * BAR + .26), (at_bar(12) - .40, .38), (at_bar(43) - .02, 16 * BAR - 1.28), (at_bar(75) - 1.30, FILM - at_bar(36) + 1.30)]
+MUSIC = [(0, at_bar(8) - .66), (at_bar(12) - .66, 12 * BAR + .26), (at_bar(12) - .40, .38), (at_bar(43) - .02, 16 * BAR - .34), (at_bar(63) - .36, FILM - at_bar(36) + .36)]
 S = lambda a, b, t: (lambda x: x * x * (3 - 2 * x))(min(1, max(0, (t - a) / (b - a))))
 mix = lambda a, b, k: tuple(p + (q - p) * k for p, q in zip(a, b)) if isinstance(a, tuple) else a + (b - a) * k
 
@@ -47,10 +47,10 @@ class Medal(Front):
     def light(self, s, t): self.p.front_light(s, .5); s.lamp('spot', (3.0 + t * .8, -4.5, 6.4), (6.2, 0, 5.0), 150 * S(.1, 1.2, t), .12, (.98, .98, 1), 40, 'SPOT'); self.windows(s, .6)
 class Arrive(Front):
     """Among the people who walk to the college with their bags."""
-    exposure = -.3
+    exposure = -.3; sign = False   # The new sign is not there yet
     def build(self, p): s = Front.build(self, p); p.crowd(s, [(-4.4, -.5, -18.6, -12, 13), (.9, 4.6, -18.6, -12, 13)], .56, 180, 'walk', (0, .42)); return s
     def camera(self, t): k = t / self.T; return mix((.45, -21.4, .42), (.15, -19.9, .62), k), mix((.3, -8, 1.25), (0, -6, 1.75), k), 52, 3 - 3 * k, mix((0, -17.0, .4), (0, -13.5, .6), k), .05
-    def light(self, s, t): self.p.front_light(s, 1); s.lamp('people', (-6, -21, 4.5), (0, -14.5, .2), 420, .2, (.98, .98, 1), 70); assemble(s, 9); self.p.live(s, t, BEAT)
+    def light(self, s, t): self.p.front_light(s, 1); s.lamp('people', (-6, -21, 4.5), (0, -14.5, .2), 420, .2, (.98, .98, 1), 70); self.p.live(s, t, BEAT)
 class Block(Shot):
     """Block 4 in the dark with the banner still rolled up. A lamp climbs the wall while the music rises."""
     printed = ('cream', 'road'); share = .03; exposure = .1
@@ -69,7 +69,10 @@ class Themes(Block):
     share = 1.0; exposure = .25
     def camera(self, t):
         k = t / self.T; e = -1 + 2 * S(.40, .62, k); low = S(-.06, .47, k) - S(.53, 1.06, k); return mix((e * .75, -4.4, 5.6), (e * 1.15, -4.1, 2.2), low), mix((e * 2.75, 0, 5.55), (e * 2.85, 0, 2.35), low), 56, e * (5 - 3 * low), mix((e * 2.8, 0, 5.4), (e * 2.9, 0, 2.4), low), .06
-    def light(self, s, t): self.p.block_light(s, 1); self.windows(s, 1); hang(s, 1, t + 3)
+    def light(self, s, t):
+        self.p.block_light(s, 1); self.windows(s, 1); hang(s, 1, t + 3)
+        for beat, i in list(enumerate((0, 2, 4, 6, 8, 10))) + [(8 + m, i) for m, i in enumerate((9, 7, 5, 3, 1))]:   # one name on every beat, where the camera is
+            k = 1 if beat == 0 else min(1, max(0, (t - beat * BEAT + .06) / .14)); o = s.names[i]; o.hide_render = k <= 0; o.location.y = -.012 - .9 * (1 - k) ** 2
 
 class Old(Shot):
     """The sign of Hackfest 3.0, whole, in the dark."""
@@ -171,7 +174,7 @@ class Team(Shot):
 class End(Front):
     """The whole college, straight on, on the last chord. Everything is lit."""
     exposure = -.6
-    def build(self, p): s = Front.build(self, p); p.crowd(s, [(-8.5, 8.5, -17.2, -12.0, 64)], .60, 0, 'cheer', near=.42); return s
+    def build(self, p): s = Front.build(self, p); s.mixed = True; p.crowd(s, [(-8.5, 8.5, -17.2, -12.0, 64)], .60, 0, 'cheer', near=.42); return s
     def camera(self, t): k = 1 - (1 - min(1, t / self.T)) ** 2; return mix((0, -26, 1.6), (0, -31, 1.7), k), (0, 0, mix(4.2, 4.75, k)), 43, 0, (0, -3, 3), .12
     def light(self, s, t): k = .04 + .96 * S(HIT - .05, HIT + .1, t); self.p.front_light(s, k); self.windows(s, k); assemble(s, 9); s.lamp('people', (5, -29, 7), (0, -14.5, .3), 900 * k, .4, (.98, .98, 1), 50); self.p.live(s, t, BEAT)
 
@@ -206,11 +209,11 @@ def assemble(s, t):
 ORDER = [('table', 2, Table), ('arch', 3, Arch), ('palms', 2, Palms), ('arrive', 1.5, Arrive), ('medal', 1.5, Medal), ('block', 2, Block),
          ('unroll', 2, Unroll), ('launch', 2, Launch), ('themes', 4, Themes),
          ('vine', 1.5, Vine), ('honour', 1.5, Honour), ('group', 2, Group), ('break', 3, Break),
-         ('rise', 3, Rise), ('night', 4, Night), ('principal', 2.25, Principal), ('convener', 2.25, Convener), ('team', 2.5, Team), ('hall', 2, Hall), ('stage', None, Stage), ('end', None, End)]
-LAST_SHOT = FILM - 6.87   # The silence before the last chord
+         ('rise', 3, Rise), ('night', 4, Night), ('principal', 2.25, Principal), ('convener', 2.25, Convener), ('team', 2.5, Team), ('hall', 3, Hall), ('stage', 3, Stage), ('life', None, None), ('end', None, End)]   # life: the real campus, filmed; cut.py lays it in
+LAST_SHOT = at_bar(59) - HIT   # The silence before the last chord
 SHOTS, at = {}, 0.0
 for name, bars, kind in ORDER:
-    long = bars * BAR + (LEAD if not at else 0) if bars else (LAST_SHOT if name == 'stage' else FILM) - at; a, b = round(at * RATE), round((at + long) * RATE); shot = kind() if kind else None
+    long = bars * BAR + (LEAD if not at else 0) if bars else (LAST_SHOT if name == 'life' else FILM) - at; a, b = round(at * RATE), round((at + long) * RATE); shot = kind() if kind else None
     if shot: shot.T = (b - a) / RATE
     SHOTS[name] = (a, b, shot); at += long
 LAST = round(FILM * RATE)

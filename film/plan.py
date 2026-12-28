@@ -27,10 +27,9 @@ def circuit(x, y, w, h, n=26):
         for _ in range(r.randint(2, 4)): a = r.choice((0, 90, 45, 135)); q = r.uniform(40, 170); px, py = px + math.cos(math.radians(a)) * q, py + math.sin(math.radians(a)) * q; pts.append((px, py))
         d.line(pts, fill=INK if r.random() < .85 else RED, width=3); [d.ellipse([a - 9, b - 9, a + 9, b + 9], outline=INK, width=3) for a, b in (pts[0], pts[-1])]
     d.rectangle([x + w * .36, y + h * .3, x + w * .64, y + h * .62], outline=INK, width=5, fill=(255, 255, 255)); [d.line([x + w * (.37 + i * .029), y + h * a, x + w * (.37 + i * .029), y + h * b], fill=INK, width=4) for i in range(10) for a, b in ((.25, .3), (.62, .67))]
-themes = 'HEALTHTECH,AGRICULTURE,CLEAN & GREEN TECH,TRANSPORTATION & LOGISTICS,GENERATIVE AI,RENEWABLE ENERGY,SMART EDUCATION,DISASTER MANAGEMENT,ROBOTICS & DRONES,INTERNET OF THINGS,OPEN INNOVATION'.split(',')
 def words(x, y, s, l, f=T, col=INK, gap=1.12): [d.text((x, y + i * s * gap), q, font=F(f, s), fill=col) for i, q in enumerate(l)]
-elevation(150, 620, 1.15); words(2150, 160, 210, ['HACKFEST', '4.0']); words(3060, 180, 74, ['A NATIONAL', 'LEVEL', 'HACKATHON'], P); rows(3060, 480, 6, 800)
-wheel(560, 1330, 360); circuit(1050, 980, 900, 760); words(2150, 860, 88, themes); rows(3400, 900, 26, 540); d.line([2110, 820, 2110, 2010], fill=RED, width=5)
-words(150, 2010, 150, ['BUILD.', 'INNOVATE.', 'COLLABORATE.']); rows(1150, 2040, 13, 780); wheel(2580, 2560, 380, 28); circuit(3080, 2160, 860, 820); words(150, 2640, 96, ['HYDERABAD'], T, RED); rows(150, 2800, 12, 1500); elevation(1830, 3640, 1.35)
+elevation(150, 620, 1.15); words(2150, 160, 210, ['HACKFEST', '4.0']); words(3060, 180, 74, ['C.M.R.C.E.T', 'HYDERABAD'], P); rows(3060, 480, 6, 800)
+wheel(560, 1330, 360); circuit(1050, 980, 900, 760); elevation(2190, 1420, 1.1); rows(2190, 1620, 11, 1600); d.line([2110, 820, 2110, 2010], fill=RED, width=5)
+wheel(420, 2260, 230, 16); rows(900, 2040, 13, 1030); wheel(2580, 2560, 380, 28); circuit(3080, 2160, 860, 820); words(150, 2640, 96, ['HYDERABAD'], T, RED); rows(150, 2800, 12, 1500); elevation(1830, 3640, 1.35)
 words(150, 3290, 210, ['CMR']); words(150, 3520, 120, ['EXPLORE', 'TO INVENT'], T, SOFT); circuit(820, 3260, 860, 640); words(150, 3860, 60, ['C.M.R.C.E.T   HYDERABAD   TELANGANA'], P); rows(1900, 3800, 7, 1900)
 im.save('art/plan.png', optimize=True)

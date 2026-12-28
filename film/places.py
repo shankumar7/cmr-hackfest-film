@@ -128,7 +128,8 @@ def block(s, share=1.0):
         for f in range(1, 7): q = sorted((w - sx * .16, w)); B('white' if sx > 0 else 'ochre', q[0], -13, f - .03, q[1], 1.5, f + .05)
     s.cut(.010); s.text('BLOCK-4', 'Libre.ttf', .20, (0, -.075, 1.08), 'gold', .02, 1.1)
     s.sheet('road', [(-30, -30, 0), (30, -30, 0), (30, 6, 0), (-30, 6, 0)])
-    for i, words in enumerate(THEMES): f = 6 - i // 2; x = (-3.0, 3.0)[i % 2]; say(s, words, .28, (x, -.012, f + (.10 if f < 6 else .14)), 'red' if i in (4, 8) else 'ink')
+    s.names = []   # hidden until their own shot, so that nobody has read them before
+    for i, words in enumerate(THEMES): f = 6 - i // 2; x = (-3.0, 3.0)[i % 2]; s.names.append(say(s, words, .28, (x, -.012, f + (.10 if f < 6 else .14)), 'red' if i in (4, 8) else 'ink')); s.names[-1].hide_render = True
     # The cloth: hangs from the roof and still moves a little.
     wide, long, top = 1.36, 1.36 * 3000 / 720, 6.95; long = min(long, 5.6); nx, nz = 18, 90; v, f, uv = [], [], []
     wide = long * 720 / 3000
@@ -263,7 +264,7 @@ def platform(s, half, past=None):
     B('white', -.22, 2.1, 4.30, .22, 2.6, 4.52); B('white', -.02, 2.33, 4.5, .02, 2.37, 6.3); B('ink', 7.4, -2.2, 4.0, 8.0, -1.7, 5.2)
     s.words = []; turn = (math.pi / 2, 0, math.pi)
     if past: s.mats['screen'].node_tree.nodes['Principled BSDF'].inputs['Emission Color'].default_value = (.055, .058, .068, 1); s.mats['screen'].node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (.07, .075, .085, 1); s.light_card('pale', (.85, .87, .90), 0)
-    slide = [('CMR COLLEGE OF ENGINEERING & TECHNOLOGY', .27, 0, 5.18, 'pale'), ('CMR', .62, 0, 3.98 if past == 'vine' else 4.42, 'pale'), ('HACKFEST 3.0', 1.02, 0, 2.98 if past == 'vine' else 3.52, 'letters'), ('NATIONAL LEVEL HACKATHON', .24, 0, 2.62 if past == 'vine' else 3.12, 'pale')] if past else [('TO EVERY TEAM', .56, 0, 4.50, 'letters'), ('ALL THE BEST', 1.30, 0, 2.90, 'letters')]
+    slide = [('CMR COLLEGE OF ENGINEERING & TECHNOLOGY', .27, 0, 5.18, 'pale'), ('CMR', .62, 0, 3.98 if past == 'vine' else 4.42, 'pale'), ('HACKFEST 3.0', 1.02, 0, 2.98 if past == 'vine' else 3.52, 'letters')] if past else [('TO EVERY TEAM', .56, 0, 4.50, 'letters'), ('ALL THE BEST', 1.30, 0, 2.90, 'letters')]
     for words, size, x, z, mat in slide: s.words.append(s.text(words, 'stencil.ttf', size, (x, K + .13, z), mat, .006, 1.06, turn=turn, bevel=0))
     r2 = __import__('random').Random(8)
     for k, row in enumerate(s.rows):
@@ -496,7 +497,7 @@ def launch(s):
     block(s, 1.0); s.mixed = True; r = s.r; n = 27
     for i in range(n): x = -4.05 + i * 8.1 / (n - 1); person(s, x, -2.75 - .55 * (abs(x) / 4) ** 2 + r.uniform(-.05, .05), .60, -x * 5, 'hold' if i in (12, 14) else 'stand' if i == 13 else r.choice(('cheer', 'clap', 'stand', 'cheer')))
     for i in range(15): person(s, -3.5 + i * .5 + r.uniform(-.06, .06), -2.32 - .3 * (abs(-3.5 + i * .5) / 4) ** 2, .64, 0, r.choice(('cheer', 'clap')))
-    s.box('board', -.44, -2.95, .22, .44, -2.93, .50); s.cut(.004, 'board'); say(s, 'CMR HACKFEST 4.0', .085, (0, -2.955, .33), 'red')
+    s.box('board', -.44, -2.95, .22, .44, -2.93, .50); s.cut(.004, 'board'); say(s, 'HERE WE GO', .13, (0, -2.955, .315), 'red')
     s.balloons = []
     for bx, by in ((-3.1, -2.0), (3.0, -2.1)):
         for i in range(8): m = ('red', 'white', 'sign', 'white')[i % 4]; a, q = i * 2.4, .10 + .075 * (i % 3); s.balloons.append((put(s, ball(s, m, .155, 1.16, 10, 16), (0, 0, 0)), bx + q * math.cos(a), by + q * math.sin(a) * .7, 1.35 + (i // 3) * .20, r.random()))
