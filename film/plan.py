@@ -29,8 +29,8 @@ def circuit(x, y, w, h, n=26):
     d.rectangle([x + w * .36, y + h * .3, x + w * .64, y + h * .62], outline=INK, width=5, fill=(255, 255, 255)); [d.line([x + w * (.37 + i * .029), y + h * a, x + w * (.37 + i * .029), y + h * b], fill=INK, width=4) for i in range(10) for a, b in ((.25, .3), (.62, .67))]
 themes = 'HEALTHTECH,AGRICULTURE,CLEAN & GREEN TECH,TRANSPORTATION & LOGISTICS,GENERATIVE AI,RENEWABLE ENERGY,SMART EDUCATION,DISASTER MANAGEMENT,ROBOTICS & DRONES,INTERNET OF THINGS,OPEN INNOVATION'.split(',')
 def words(x, y, s, l, f=T, col=INK, gap=1.12): [d.text((x, y + i * s * gap), q, font=F(f, s), fill=col) for i, q in enumerate(l)]
-elevation(150, 620, 1.15); words(2150, 160, 210, ['HACKFEST', '4.0']); words(3060, 180, 74, ['36 HOURS', 'NATIONAL LEVEL', 'HACKATHON'], P); rows(3060, 480, 6, 800)
+elevation(150, 620, 1.15); words(2150, 160, 210, ['HACKFEST', '4.0']); words(3060, 180, 74, ['A NATIONAL', 'LEVEL', 'HACKATHON'], P); rows(3060, 480, 6, 800)
 wheel(560, 1330, 360); circuit(1050, 980, 900, 760); words(2150, 860, 88, themes); rows(3400, 900, 26, 540); d.line([2110, 820, 2110, 2010], fill=RED, width=5)
-words(150, 2010, 150, ['BUILD.', 'INNOVATE.', 'COLLABORATE.']); rows(1150, 2040, 13, 780); wheel(2580, 2560, 380, 28); circuit(3080, 2160, 860, 820); words(150, 2640, 96, ['8 & 9 JANUARY 2027'], T, RED); rows(150, 2800, 12, 1500); elevation(1830, 3640, 1.35)
-words(150, 3290, 210, ['CMR']); words(150, 3520, 120, ['EXPLORE', 'TO INVENT'], T, SOFT); circuit(820, 3260, 860, 640); words(150, 3860, 60, ['191 TEAMS   950+ PARTICIPANTS   115 INSTITUTIONS'], P); rows(1900, 3800, 7, 1900)
+words(150, 2010, 150, ['BUILD.', 'INNOVATE.', 'COLLABORATE.']); rows(1150, 2040, 13, 780); wheel(2580, 2560, 380, 28); circuit(3080, 2160, 860, 820); words(150, 2640, 96, ['HYDERABAD'], T, RED); rows(150, 2800, 12, 1500); elevation(1830, 3640, 1.35)
+words(150, 3290, 210, ['CMR']); words(150, 3520, 120, ['EXPLORE', 'TO INVENT'], T, SOFT); circuit(820, 3260, 860, 640); words(150, 3860, 60, ['C.M.R.C.E.T   HYDERABAD   TELANGANA'], P); rows(1900, 3800, 7, 1900)
 im.save('art/plan.png', optimize=True)

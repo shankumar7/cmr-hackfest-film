@@ -15,10 +15,12 @@ def cmr(s, at, scale, lit=False):
         for p in j[k]: o = s.shape(k, [p], k, .05, (mid, foot), scale); o.location = Vector(at) + Vector((0, -up, 0)); out.append(o)
     o = s.shape('cmr', j['navy'], 'navy', .08, (mid, foot), scale); o.location = Vector(at) + Vector((0, -.05, 0)); out.append(o); return out
 
-def hack(s, at, scale, bars='white', arrow='crimson', word='CMR'):
+def hack(s, at, scale, bars='white', arrow='crimson', word='CMR', rim=0.0):
     """The H of the Hackfest: bars, arrow, letters. Returns them in this order."""
     j = load('h.json'); mid, foot = 465, 768; out = []
-    for p in j['bars']: o = s.shape('bar', [p], bars, .16, (mid, foot), scale); o.location = at; out.append(o)
+    for p in j['bars']:
+        o = s.shape('bar', [p], bars, .16, (mid, foot), scale); o.location = at; out.append(o)
+        if rim: e = s.shape('edge', [p], 'white', .02, (mid, foot), scale, rim); e.parent = o; e.rotation_euler = (0, 0, 0); e.location = (0, 0, -.10)   # a white edge behind the black card, to be seen before any wall
     for p in j['arrow']: o = s.shape('arrow', [p], arrow, .12, (mid, foot), scale); o.location = Vector(at) + Vector((0, -.12, 0)); out.append(o)
     for i, c in enumerate(word): out.append(s.text(c, 'Poppins-Bold.ttf', 118 * scale, Vector(at) + Vector(((330 + i * 118 - mid) * scale, -.12 - .09, (768 - 472) * scale)), 'white', .02))
     return out
@@ -96,8 +98,7 @@ def front(s, night=True, sign=True):
         for y in (-8, -10, -12, -14, -16): s.tree(sx * 5.2, y, .7, .8, leaves=140)
         for i in range(9): s.tree(sx * r.uniform(8, 18), r.uniform(-18, -6), r.uniform(1.8, 3), r.uniform(1.6, 2.6))
     s.cut(.02, 'hedge')
-    for words, x, f in (('36 HOURS', 4.4, 2), ('NATIONAL LEVEL HACKATHON', 4.4, 3), ('191 TEAMS', 4.4, 1), ('950+ PARTICIPANTS', -4.4, 3), ('115 INSTITUTIONS', -4.4, 2), ('21 STATES', -4.4, 1)): B('white', x - 2.4, -.10, f + .03, x + 2.4, -.05, f + .37); say(s, words, .27, (x, -.115, f + .105), 'red' if x > 0 and f == 2 or x < 0 and f == 3 else 'ink')
-    if sign: s.parts = hack(s, (0, -7.2, .60), .0033, 'white', 'red'); B('white', -1.35, -7.65, .40, 1.35, -6.8, .60)
+    if sign: s.parts = hack(s, (0, -7.2, .60), .0033, 'ink', 'red', rim=.045); B('white', -1.35, -7.65, .40, 1.35, -6.8, .60)
     s.cut(.01, 'plates'); medal(s, (6.2, -.14, 5.06), .74); s.stick(5.8, .1, 4.3, .5, .03, 'white'); s.stick(6.6, .1, 4.3, .5, .03, 'white')
 def front_light(s, k=1.0):
     s.fill(.02 * k, W); s.lamp('key', (-19, -13, 9), (0, -1, 2), 1200 * k, .4, W, 40); s.lamp('tower', (0, -3.3, .3), (0, -.9, 3.4), 35 * k, .3, W, 60); s.lamp('rim', (18, 14, 12), (0, 2, 3), 1500 * k, 1.5, C, 70)
@@ -262,7 +263,7 @@ def platform(s, half, past=None):
     B('white', -.22, 2.1, 4.30, .22, 2.6, 4.52); B('white', -.02, 2.33, 4.5, .02, 2.37, 6.3); B('ink', 7.4, -2.2, 4.0, 8.0, -1.7, 5.2)
     s.words = []; turn = (math.pi / 2, 0, math.pi)
     if past: s.mats['screen'].node_tree.nodes['Principled BSDF'].inputs['Emission Color'].default_value = (.055, .058, .068, 1); s.mats['screen'].node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (.07, .075, .085, 1); s.light_card('pale', (.85, .87, .90), 0)
-    slide = [('CMR COLLEGE OF ENGINEERING & TECHNOLOGY', .27, 0, 5.18, 'pale'), ('CMR', .62, 0, 3.98 if past == 'vine' else 4.42, 'pale'), ('HACKFEST 3.0', 1.02, 0, 2.98 if past == 'vine' else 3.52, 'letters'), ('36 HOURS', .46, 2.35, 4.52, 'pale'), ('NATIONAL LEVEL HACKATHON', .17, 2.35, 4.26, 'pale')] if past else [('WELCOME TO', .56, 0, 4.72, 'letters'), ('CMR HACKFEST 4.0', 1.02, 0, 3.56, 'letters'), ('8 & 9 JANUARY 2027', .52, 0, 2.62, 'letters')]
+    slide = [('CMR COLLEGE OF ENGINEERING & TECHNOLOGY', .27, 0, 5.18, 'pale'), ('CMR', .62, 0, 3.98 if past == 'vine' else 4.42, 'pale'), ('HACKFEST 3.0', 1.02, 0, 2.98 if past == 'vine' else 3.52, 'letters'), ('NATIONAL LEVEL HACKATHON', .24, 0, 2.62 if past == 'vine' else 3.12, 'pale')] if past else [('TO EVERY TEAM', .56, 0, 4.50, 'letters'), ('ALL THE BEST', 1.30, 0, 2.90, 'letters')]
     for words, size, x, z, mat in slide: s.words.append(s.text(words, 'stencil.ttf', size, (x, K + .13, z), mat, .006, 1.06, turn=turn, bevel=0))
     r2 = __import__('random').Random(8)
     for k, row in enumerate(s.rows):
@@ -313,13 +314,58 @@ def memory(s, scene, on, F, K, H):
             z += r.uniform(.070, .105); k += 1
     for u, top in ((-.56, 1.95), (-.47, 1.90), (-.12, 2.05), (.0, 1.45), (.40, 2.32), (.62, 2.10)): string(u, top)
     flowers(s, at(-.33, .06, 2.10), .25, False, 'cream2', 17, (.050, .075)); flowers(s, at(-.33, .10, 2.03), .27, False, 'vine', 26, (.035, .055), leaf); flowers(s, at(.28, .22, .66), .20, False, 'white', 9, (.095, .125)); flowers(s, at(.28, .16, .62), .25, False, 'vine', 16, (.040, .055), leaf)
+def sheet_wall(s): s.sheet('wall', [(-14, 3.2, -1), (14, 3.2, -1), (14, 3.2, 9), (-14, 3.2, 9)]); s.sheet('floor', [(-14, -12, 0), (14, -12, 0), (14, 3.2, 0), (-14, 3.2, 0)])
 def tribute(s, round_at, card, sign):
     """A wall for one person: a red round of card, before it a white card that carries a photograph, beside it the sign of the Hackfest. round_at: middle of the round; card: its width and height; sign: where the sign stands. The photograph is put in when the film is cut."""
     B = s.box; r = s.r; s.sheet('wall', [(-14, 3.2, -1), (14, 3.2, -1), (14, 3.2, 9), (-14, 3.2, 9)]); s.sheet('floor', [(-14, -12, 0), (14, -12, 0), (14, 3.2, 0), (-14, 3.2, 0)])
     for q, y, mat in ((1.66, 2.86, 'white'), (1.54, 2.74, 'red')): o = s.shape('round', [[(q * math.cos(i * 6.2832 / 96), q * math.sin(i * 6.2832 / 96)) for i in range(96)]], mat, .08); o.location = (round_at[0], y, round_at[1])
     for i in range(7): x = -6.4 + i * 2.15; B('white', x, 2.95, 0, x + .10, 3.2, 8)
-    B('white', -14, 2.7, 0, 14, 3.2, .22); s.cut(.012); parts = hack(s, (sign, 1.7, .30), .0024, 'white', 'red'); B('board', sign - 1.15, 1.3, 0, sign + 1.15, 2.1, .30); s.cut(.012, 'foot')
+    B('white', -14, 2.7, 0, 14, 3.2, .22); s.cut(.012); parts = hack(s, (sign, 1.7, .30), .0024, 'ink', 'red', rim=.032); B('board', sign - 1.15, 1.3, 0, sign + 1.15, 2.1, .30); s.cut(.012, 'foot')
     w, h = card[0] / 2 + .12, card[1] / 2 + .12; B('white', -w, -.035, -h, w, .035, h); s.photo = list(s.cut(.008, 'photo').values())[0]
+def night(s):
+    """The Hackfest itself: teams at their tables, computers, a clock and the hours on the wall. The camera looks towards +Y."""
+    B = s.box; r = s.r; s.light_card('page', (.80, .90, 1), 2.6); s.light_card('tube', (1, .98, .95), 9); s.mixed = True; X, BACK = (-5.4, -1.8, 1.8, 5.4), 15.0
+    B('floor', -11, -6, -.05, 11, BACK, 0); B('wall', -11, BACK, 0, 11, BACK + .2, 6.2); B('dark', -11, -6, 6.1, 11, BACK, 6.3)
+    for i in range(9): B('white', -11 + i * 2.7, BACK - .10, 0, -10.84 + i * 2.7, BACK, 6.2)
+    B('wall', 10.8, -6, 0, 11, BACK, 6.2)
+    for i in range(8): B('white', -11.1, -6 + i * 3, 0, -10.8, -5.4 + i * 3, 6.2)          # the left side is open between its pillars: there the days come in
+    B('white', -11.1, -6, 0, -10.8, BACK, .9); B('white', -11.1, -6, 5.2, -10.8, BACK, 6.2)
+    for j, y in enumerate((1.6, 4.7, 7.8, 10.9)):
+        for x in X:
+            a, b = x - 1.32, x + 1.32; B('white', a, y - .50, .71, b, y + .50, .76)
+            for q in (a + .06, b - .12): B('grey', q, y - .44, 0, q + .06, y - .38, .71); B('grey', q, y + .38, 0, q + .06, y + .44, .71)
+            B('ink', a + .1, y - .05, 5.78, b - .1, y + .05, 5.86); B('tube', a + .14, y - .035, 5.76, b - .14, y + .035, 5.78)
+            for q in (a + .3, b - .3): B('ink', q, y - .01, 5.86, q + .02, y + .01, 6.1)
+            for side in (-1, 1):
+                for k in (-.84, 0, .84):
+                    if r.random() < .12: continue
+                    px = x + k + r.uniform(-.08, .08); up = r.random() < .16; kind = r.choice(('stand', 'clap', 'stand')) if up else 'sit'; person(s, px, y + side * (.80 if up else .72), 1.66, 180 if side < 0 else 0, kind, sarees=0)
+                    if not up: s.people[-1] = (*s.people[-1][:9], -.30); B('grey', px - .19, y + side * .74 - .17, 0, px + .19, y + side * .74 + .17, .47)
+                    if r.random() < .78:
+                        c = px + r.uniform(-.05, .05); n = y + side * .16; m = y + side * .39; B('board', c - .17, min(n, m), .76, c + .17, max(n, m), .777); B('ink', c - .175, n - .008, .765, c + .175, n + .008, .995); q = n + side * .009; B('page', c - .16, min(n, q), .78, c + .16, max(n, q), .985)
+                    elif r.random() < .6: c = px; m = y + side * .3; B('white', c - .15, m - .10, .76, c + .15, m + .10, .768)
+            for _ in range(3): c, m = x + r.uniform(-1.1, 1.1), y + r.uniform(-.08, .08); B(r.choice(('red', 'white', 'red')), c - .032, m - .032, .76, c + .032, m + .032, .865)
+    s.cut(.006); at = Vector((1.7, BACK - .16, 3.95)); ring = lambda q, n=72: [(q * math.cos(i * 6.2832 / n), q * math.sin(i * 6.2832 / n)) for i in range(n)]
+    for mat, q, d in (('ink', 1.12, 0), ('white', 1.03, .04)): o = s.shape('clock', [ring(q)], mat, .06); o.location = at - Vector((0, d, 0))
+    for i in range(12): a = i * math.pi / 6; o = s.shape('mark', [[(-.028, -.95), (.028, -.95), (.028, -.76 if i % 3 else -.68), (-.028, -.76 if i % 3 else -.68)]], 'ink', .03); o.location = at - Vector((0, .08, 0)); o.rotation_euler = (math.pi / 2, a, 0)
+    s.hand = s.shape('hand', [[(-.05, .16), (.05, .16), (.022, -.80), (-.022, -.80)]], 'red', .03); s.hand.location = at - Vector((0, .12, 0)); o = s.shape('hub', [ring(.085, 24)], 'red', .05); o.location = at - Vector((0, .13, 0))
+    s.text('HOUR', 'stencil.ttf', .62, (5.2, BACK - .13, 4.62), 'ink', .02); s.hours = [s.text(f'{i:02}', 'stencil.ttf', 1.75, (5.2, BACK - .13, 3.02), 'red', .03) for i in range(1, 37)]
+def hours(s, share):
+    """Share of the 36 hours that are over: the hand, the number, and the light of a day, a night and a day."""
+    h = min(35.999, 36 * share); s.hand.rotation_euler = (math.pi / 2, h * math.pi / 6, 0); day = max(0, math.cos(h / 24 * 2 * math.pi)) ** .7
+    for i, o in enumerate(s.hours): o.hide_render = i != int(h)
+    s.fill(.012 + .10 * day, W); a = (h % 24) / 24 * 2 - (2 if h % 24 > 12 else 0)      # from -1 to 1 around noon
+    s.lamp('sun', (-24, 5 - 14 * a, 11), (0, 6 + 3 * a, .8), 9000 * day, .5, (1, .98, .95), 60)
+    for i, y in enumerate((1.6, 4.7, 7.8, 10.9)): o = s.lamp(f'desk{i}', (0, y, 5.6), (0, y, 0), 420 * (1 - .75 * day), 1, W, 150); o.data.shape = 'RECTANGLE'; o.data.size = 13; o.data.size_y = .15
+    s.lamp('wall', (0, 10, 5.6), (0, 15, 4.2), 150 * (1 - .4 * day), 1.0, W, 100); glow(s, 'tube', 9 * (1 - .8 * day)); glow(s, 'page', 2.6 - 1.2 * day)
+def team(s):
+    """The coordinators: two of the faculty and five of the students. Their names are laid in by cut.py."""
+    B = s.box; r = s.r; B('white', -9, 2.6, 0, 9, 2.8, 7); s.mixed = True; ring = [(1.42 * math.cos(i * 6.2832 / 96), 1.42 * math.sin(i * 6.2832 / 96)) for i in range(96)]
+    for i in range(10): B('white', -8.6 + i * 1.9, 2.46, 0, -8.5 + i * 1.9, 2.6, 7)
+    for x in (-2.55, 2.0): o = s.shape('round', [[(a * 1.06, b * 1.06) for a, b in ring]], 'white', .06); o.location = (x, 2.40, 1.35); o = s.shape('round', [ring], 'red', .06); o.location = (x, 2.34, 1.35)
+    s.cut(.01)
+    for x, y, h, body, kind in ((-3.02, 1.3, 1.86, ('board', 'ink'), 'stand'), (-2.06, 1.3, 1.80, ('white', 'ink'), 'clap'), (.42, 1.35, 1.66, ('red', 'ink'), 'cheer'), (1.20, 1.2, 1.72, ('ink', 'grey'), 'stand'), (1.98, 1.3, 1.62, ('white', 'ink'), 'clap'), (2.78, 1.2, 1.70, ('grey', 'ink'), 'stand'), (3.56, 1.35, 1.66, ('ink', 'red'), 'cheer')):
+        o = s.link('person', figure(s, kind, *body)); o.scale = (h, h, h); s.__dict__.setdefault('people', []).append((o, None, x, y, h, 0, (0, 0), r.random(), 'stand', 0.0))
 def tribute_light(s, k=1.0): s.fill(.022 * k, W); s.lamp('key', (-6.5, -6, 7.5), (-.6, 2, 2.2), 330 * k, .22, W, 60); s.lamp('side', (7, -4, 3), (1, 2.5, 2), 45 * k, .6, C, 70)
 def flowers(s, at, q, pot=True, mat='white', n=16, size=(.075, .115), shape=None):
     """A bunch of card flowers."""
