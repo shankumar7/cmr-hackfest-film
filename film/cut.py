@@ -13,7 +13,7 @@ from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 import cv2, numpy as np
 from PIL import Image, ImageDraw, ImageFont
-from shots import SHOTS, MUSIC, BAR, BEAT, RATE, LAST, LEAD, HIT, CHORD, FILM, S
+from shots import SHOTS, MUSIC, BAR, BEAT, RATE, LAST, LEAD, HIT, FILM, S
 from look import grade, RED
 HERE = Path(__file__).resolve().parent; WIDE = int(os.environ.get('FILM_WIDE', 1920)); HIGH = WIDE * 9 // 16
 norm = lambda v: v / np.linalg.norm(v)
@@ -136,7 +136,7 @@ def frame(n, pictures, people=None):
     time = n / RATE; song = time - LEAD; since = song % BEAT; loud = 12 * BAR - .02 <= song < 20 * BAR or 28 * BAR - .02 <= song < 57.5 * BAR; first = name in ('unroll', 'rise'); down = (song + .01) % (2 * BEAT) < BEAT
     z = 1.006 + (math.exp(-since * 10) * (.0055 if down else .003) + math.exp(-t * 7) * (.028 if first else .010) if loud else 0); dx, dy = (.8 * math.sin(n * .37) + .5 * math.sin(n * .83)) * f, (.8 * math.sin(n * .29 + 1) + .4 * math.sin(n * .71)) * f
     p = cv2.warpAffine(p.astype(np.float32), np.float32([[z, 0, WIDE / 2 * (1 - z) + dx], [0, z, HIGH / 2 * (1 - z) + dy]]), (WIDE, HIGH), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
-    flash = math.exp(-t * 11) * (.55 if first else .16 if loud else 0) + (math.exp(-(t - HIT) * 8) * .45 if name == 'end' and t >= HIT else 0) + (math.exp(-(time - CHORD) * 8) * .45 if time >= CHORD else 0)
+    flash = math.exp(-t * 11) * (.55 if first else .16 if loud else 0) + (math.exp(-(t - HIT) * 8) * .45 if name == 'end' and t >= HIT else 0)
     if flash > .01: p = p + (255 - p) * flash * np.float32([1, .98, .95])
     light = min(1, time / .8, max(0, (LAST - 1 - n) / RATE / 2.0)); return np.clip(p * light + np.random.default_rng(n).random((HIGH, WIDE, 1)).astype(np.float32) - .5, 0, 255).round().astype(np.uint8)
 

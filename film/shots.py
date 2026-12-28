@@ -175,14 +175,14 @@ class Team(Shot):
             k = min(1, max(0, (t - .12 - i * BEAT / 4) / .26)); o.hide_render = k <= 0; o.location = (x, y, -2.2 * (1 - k) ** 2.2 + .05 * max(0, math.sin((t / BEAT + own * .3) * math.pi))); o.rotation_euler = (0, math.radians(1.6 * math.sin(t / BEAT * math.pi / 2 + own * 6)), math.radians(-x * 3))
 
 class End(Front):
-    """The whole college, straight on, when the last chorus begins. Everything is lit."""
+    """The whole college, straight on. With the last chord everything is lit."""
     exposure = -.6
     def build(self, p): s = Front.build(self, p); s.mixed = True; p.crowd(s, [(-8.5, 8.5, -17.2, -12.0, 64)], .60, 0, 'cheer', near=.42); return s
     def camera(self, t): k = 1 - (1 - min(1, t / self.T)) ** 2; return mix((0, -26, 1.6), (0, -31, 1.7), k), (0, 0, mix(4.2, 4.75, k)), 43, 0, (0, -3, 3), .12
     def light(self, s, t): k = .04 + .96 * S(HIT - .05, HIT + .1, t); self.p.front_light(s, k); self.windows(s, k); assemble(s, 9); s.lamp('people', (5, -29, 7), (0, -14.5, .3), 900 * k, .4, (.98, .98, 1), 50); self.p.live(s, t, BEAT)
 
 class Tour(Shot):
-    """The college after the welcome, without a word."""
+    """The college, without a word, before the hall."""
     printed = ()
     def build(self, p):
         import tour; s = p.Set(self.plan, self.plan_at, self.printed); getattr(tour, self.place)(s); self.p = p; self.q = tour; return s
@@ -205,9 +205,9 @@ class Buses(Tour):
 class Avenue(Tour):
     place = 'avenue'; exposure = -.8; plan = 16.0
     def camera(self, t): k = t / self.T; return mix((-1.8, -20, 15.0), (0, -11, 18.5), k), mix((-.8, 6, 0), (0, 16, 0), k), 60, 5 - 5 * k, (0, 6, 0), .10
-    def light(self, s, t): k = 1 - .97 * S(CHORD - at_bar(57) - 1.5, CHORD - at_bar(57) - .5, t); self.q.sun(s, k, (-42, -6, 34), (0, 12, 0), 42000, ((30, 60, 26), (0, 20, 0), 12000)); self.p.live(s, t, BEAT)
+    def light(self, s, t): self.q.sun(s, 1, (-42, -6, 34), (0, 12, 0), 42000, ((30, 60, 26), (0, 20, 0), 12000)); self.p.live(s, t, BEAT)
 class Whole(Tour):
-    """The last chord: all of the college, and the camera leaves."""
+    """All of the college, and the camera leaves."""
     place = 'whole'; exposure = -1.45
     def camera(self, t): k = 1 - (1 - t / self.T) ** 2; return mix((0, -17.5, 6.6), (0, -34, 17.5), k), mix((0, 1, 2.9), (0, 6, .6), k), 52, 0, (0, 0, 3), .10
     def light(self, s, t): self.p.front_light(s, .8); s.lamp('sky', (-34, -26, 34), (0, 12, 0), 26000, .2, W, 80); s.lamp('back', (30, 58, 24), (0, 24, 2), 9000, 1.5, C, 80); self.windows(s, 1); assemble(s, 9); self.p.live(s, t, BEAT)
@@ -244,8 +244,9 @@ def assemble(s, t):
 ORDER = [('table', 2, Table), ('arch', 3, Arch), ('palms', 2, Palms), ('arrive', 1.5, Arrive), ('medal', 1.5, Medal), ('block', 2, Block),
          ('unroll', 2, Unroll), ('launch', 2, Launch), ('themes', 4, Themes),
          ('vine', 1.5, Vine), ('honour', 1.5, Honour), ('group', 2, Group), ('break', 3, Break),
-         ('rise', 3, Rise), ('night', 6, Night), ('principal', 2.25, Principal), ('convener', 2.25, Convener), ('team', 2.5, Team), ('hall', 2, Hall), ('stage', 2, Stage), ('end', None, End), ('court', 2, Court), ('second', 1.5, Second), ('cafe', 1.5, Cafe), ('buses', 2, Buses), ('avenue', 2, Avenue), ('whole', None, Whole)]
-UNTIL = dict(stage=at_bar(48) - HIT, end=at_bar(50), whole=FILM); CHORD = at_bar(59)   # The welcome comes with the last chorus; the last chord of the song closes the film
+         ('rise', 3, Rise), ('night', 6, Night), ('principal', 2.25, Principal), ('convener', 2.25, Convener), ('team', 2.5, Team), 
+         ('court', 2, Court), ('second', 2, Second), ('cafe', 1.5, Cafe), ('buses', 1.5, Buses), ('avenue', 1.5, Avenue), ('whole', 2.5, Whole), ('hall', 2, Hall), ('stage', None, Stage), ('end', None, End)]
+CHORD = at_bar(59); UNTIL = dict(stage=CHORD - HIT, end=FILM)   # The welcome comes with the last chord of the song and closes the film
 SHOTS, at = {}, 0.0
 for name, bars, kind in ORDER:
     long = UNTIL[name] - at if name in UNTIL else bars * BAR + (LEAD if not at else 0); a, b = round(at * RATE), round((at + long) * RATE); shot = kind() if kind else None

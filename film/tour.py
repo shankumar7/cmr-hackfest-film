@@ -1,4 +1,4 @@
-"""The college itself, after the welcome: the court, Block II, the cafeteria, the buses, the avenue and all of it from the air. Card, like everything else."""
+"""The college itself, before the hall and the welcome: the court, Block II, the cafeteria, the buses, the avenue and all of it from the air. Card, like everything else."""
 import bpy, math
 from mathutils import Matrix, Vector
 from places import front, front_light, person, crowd, ball, put, say, oval, W, C

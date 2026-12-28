@@ -6,7 +6,7 @@ A two-minute film that welcomes the participants of CMR Hackfest 4.0 (8 & 9 Janu
 |---|---|
 | `film/paper.py` | Card, trees, lamps and camera: what every set is built with |
 | `film/places.py` | The sets: entrance, avenue, palm avenue, college front, Block 4, auditorium and stage, the people, the signs of Hackfest 3.0 and 4.0 |
-| `film/tour.py` | The sets after the welcome: the court, Block II, the cafeteria, the buses, the avenue, the whole college from the air |
+| `film/tour.py` | The sets of the college tour before the hall: the court, Block II, the cafeteria, the buses, the avenue, the whole college from the air |
 | `film/shots.py` | The shots: camera, light and movement, timed to the bars of the music |
 | `film/plan.py` | Draws the plans that are printed on the card |
 | `film/look.py`, `film/cut.py` | Colour, titles, and the finished film |
