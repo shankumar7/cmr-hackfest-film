@@ -1,12 +1,11 @@
 #!/usr/bin/env python3
 """Makes the film from the drawn pictures: titles, colour, grain and music.
 
-    python3 cut.py PICTURES SONG OUT.mp4 [--people FOLDER] [--footage FOLDER] [--wide 1920] [--from SECONDS] [--to SECONDS] [--still SECONDS,...]
+    python3 cut.py PICTURES SONG OUT.mp4 [--people FOLDER] [--wide 1920] [--from SECONDS] [--to SECONDS] [--still SECONDS,...]
 
 PICTURES holds what the workflow "Draw" leaves (SHOT_FRAME.jpg). The song is not part of this repository.
 FOLDER holds a folder for every person (principal, convener) with photo.png, mask.png (white: the person) and title.txt (a small line, a large line; for team two of them);
-it is not part of it either, nor is the folder with the films of the campus: clips.txt there names on each line a file, its
-first second, its speed, its length in bars, how much it grows and, for one that is too bright, how much colour it keeps. Needs numpy, opencv-python-headless,
+it is not part of it either. Needs numpy, opencv-python-headless,
 pillow and ffmpeg.
 """
 import argparse, math, os, subprocess, tempfile
@@ -82,7 +81,7 @@ def titles(picture, name, seconds, camera, length):
         cover = np.maximum(cover, cv2.warpPerspective(cv2.GaussianBlur(mask, (0, 0), .9), cv2.getPerspectiveTransform(here, there), (WIDE, HIGH), flags=cv2.INTER_AREA))
     if not cover.any(): return picture
     shade = cv2.GaussianBlur(cover, (0, 0), 7 * WIDE / 1920)[..., None]
-    if name in ('hall', 'palms', 'life'): return paint(picture * (1 - .75 * cv2.GaussianBlur(cover, (0, 0), 22 * WIDE / 1920)[..., None]), cover, np.float32([244, 246, 248]))   # Red would drown in the orange of the seats and among the leaves
+    if name in ('hall', 'palms'): return paint(picture * (1 - .75 * cv2.GaussianBlur(cover, (0, 0), 22 * WIDE / 1920)[..., None]), cover, np.float32([244, 246, 248]))   # Red would drown in the orange of the seats and among the leaves
     return paint(picture * (1 - .42 * shade), cover, RED)
 
 def portrait(p, name, shot, t, people):
@@ -119,28 +118,6 @@ def ending(p, t):
     im = Image.new('L', (WIDE, HIGH), 0); ImageDraw.Draw(im).text((WIDE / 2, HIGH - 26 * k), 'Music: “My Life Is Going On”, Cecilia Krull', font=ImageFont.truetype(str(HERE / 'art/Poppins-SemiBold.ttf'), int(20 * k)), fill=255, anchor='ms')
     return paint(p, np.asarray(im, np.float32) / 255, np.float32([176, 172, 168]), .8 * S(1.6, 2.4, q))
 
-def life(t, folder):
-    """The real campus: films from FOLDER, in colour, as prints with a white edge. The first begins without colour, like the card before it. Gives the picture and the time since the last cut."""
-    if 'life' not in STATE: STATE['life'] = [(folder / q[0], *map(float, q[1:])) for q in (l.split('#')[0].split() for l in (folder / 'clips.txt').read_text().splitlines()) if q]; STATE['reel'] = {}
-    at = 0.0
-    for i, (file, begin, speed, bars, zoom, *tone) in enumerate(STATE['life']):
-        if t < at + bars * BAR - .001 or i == len(STATE['life']) - 1: break
-        at += bars * BAR
-    t2 = t - at
-    if file not in STATE['reel']: STATE['reel'] = {file: [cv2.VideoCapture(str(file)), -1, None]}
-    r = STATE['reel'][file]; fps = r[0].get(cv2.CAP_PROP_FPS); want = int(round((begin + t2 * speed) * fps))
-    if want < r[1]: r[0].release(); r[0] = cv2.VideoCapture(str(file)); r[1] = -1
-    while r[1] < want:
-        ok, p = r[0].read()
-        if not ok: break
-        r[1] += 1; r[2] = p
-    p = r[2].astype(np.float32); h, w = p.shape[:2]; z = 1.02 + zoom * t2 / (bars * BAR); k = max(WIDE / w, HIGH / h) * z
-    p = cv2.warpAffine(p, np.float32([[k, 0, WIDE / 2 - k * w / 2], [0, k, HIGH / 2 - k * h / 2]]), (WIDE, HIGH), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE); f = WIDE / 1920
-    p = p + .55 * (p - cv2.GaussianBlur(p, (0, 0), 2.0 * f)); p = np.clip(p, 0, 255) / 255; l = (p @ np.float32([.114, .587, .299]))[..., None]; c = l + .35 * (l * l * (3 - 2 * l) - l) if not tone else .90 * l ** 1.18; colour = (tone[0] if tone else 1.12) * (S(1.0 * BAR, 1.6 * BAR, t) if i == 0 else 1); p = np.clip(c + (p - l) * colour, 0, 1) * 255
-    p = p + 9 * cv2.GaussianBlur(np.random.default_rng(int(t * RATE)).normal(0, 1, (HIGH, WIDE)).astype(np.float32), (0, 0), .8 * f)[..., None]
-    e = round(34 * f); q = np.full_like(p, 236); q[e:-e, e:-e] = p[e:-e, e:-e]; q[e:e + round(3 * f), e:-e] *= .72; q[e:-e, e:e + round(3 * f)] *= .72; return q, t2
-
-STILL = lambda t: ((0, -10, 2), (0, 0, 2), 54, 0, (0, 0, 2), .05)   # a camera that stands still, for the title over the films
 STATE = {}; PEOPLE = ('principal', 'convener', 'team')
 def drawn(name, n, k, t, shot, pictures, people):
     f = WIDE / 1920
@@ -151,14 +128,9 @@ def drawn(name, n, k, t, shot, pictures, people):
         STATE['title'] = [q.split('\n') for q in (people / name / 'title.txt').read_text().strip().split('\n\n')] if people else [('CMR HACKFEST 4.0', name.upper())]
     return titles(p, name, t, shot.camera, shot.T)
 
-def frame(n, pictures, people=None, footage=None):
+def frame(n, pictures, people=None):
     name = next(x for x, (a, b, _) in SHOTS.items() if a <= n < b); a, b, shot = SHOTS[name]; k = n - a; t = k / RATE; f = WIDE / 1920
-    if name == 'life':
-        if footage: p, t2 = life(t, footage)
-        else: p, t2 = np.full((HIGH, WIDE, 3), 40, np.float32), t
-        p = titles(p, name, t, STILL, (b - a) / RATE); t = t2; now = n / RATE
-        if now < CHORD: p = p * (1 - .97 * S(CHORD - 1.5, CHORD - .5, now))   # dark in the silence, and back on the last chord
-    else: p = drawn(name, n, k, t, shot, pictures, people)
+    p = drawn(name, n, k, t, shot, pictures, people)
     if name == 'end': p = ending(p, t)
     # The camera breathes, and feels the beat while the drums play.
     time = n / RATE; song = time - LEAD; since = song % BEAT; loud = 12 * BAR - .02 <= song < 20 * BAR or 28 * BAR - .02 <= song < 57.5 * BAR; first = name in ('unroll', 'rise'); down = (song + .01) % (2 * BEAT) < BEAT
@@ -170,9 +142,9 @@ def frame(n, pictures, people=None, footage=None):
 
 COLOUR = ['-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709']
 def block(job):
-    first, last, pictures, people, footage, out = job; cv2.setNumThreads(1)
+    first, last, pictures, people, out = job; cv2.setNumThreads(1)
     w = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', f'{WIDE}x{HIGH}', '-r', str(RATE), '-i', '-', '-vf', 'scale=out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+full_chroma_int', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '8', '-pix_fmt', 'yuv420p', *COLOUR, str(out)], stdin=subprocess.PIPE)
-    for n in range(first, last): w.stdin.write(frame(n, pictures, people, footage).tobytes())
+    for n in range(first, last): w.stdin.write(frame(n, pictures, people).tobytes())
     w.stdin.close(); assert w.wait() == 0; return out
 
 def music(song, out):
@@ -189,15 +161,15 @@ def music(song, out):
 def main():
     o = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     for n in ('pictures', 'song', 'out'): o.add_argument(n, type=Path)
-    o.add_argument('--from', dest='first', type=float, default=0); o.add_argument('--to', dest='last', type=float, default=FILM); o.add_argument('--still'); o.add_argument('--people', type=Path); o.add_argument('--footage', type=Path); o.add_argument('--quality', default='17'); o.add_argument('--jobs', type=int, default=4); c = o.parse_args()
+    o.add_argument('--from', dest='first', type=float, default=0); o.add_argument('--to', dest='last', type=float, default=FILM); o.add_argument('--still'); o.add_argument('--people', type=Path); o.add_argument('--quality', default='17'); o.add_argument('--jobs', type=int, default=4); c = o.parse_args()
     with tempfile.TemporaryDirectory(dir=c.out.resolve().parent) as d:
         d = Path(d)
         if c.still:
             c.out.mkdir(exist_ok=True); times = [float(x) for x in c.still.split(',')]
             with ProcessPoolExecutor(c.jobs) as pool:
-                for t, p in zip(times, pool.map(frame, [int(t * RATE) for t in times], [c.pictures] * len(times), [c.people] * len(times), [c.footage] * len(times))): cv2.imwrite(str(c.out / f'{t:06.2f}.jpg'), p, [cv2.IMWRITE_JPEG_QUALITY, 94])
+                for t, p in zip(times, pool.map(frame, [int(t * RATE) for t in times], [c.pictures] * len(times), [c.people] * len(times))): cv2.imwrite(str(c.out / f'{t:06.2f}.jpg'), p, [cv2.IMWRITE_JPEG_QUALITY, 94])
             return
-        a, b = int(c.first * RATE), round(c.last * RATE); step = 40; jobs = [(i, min(b, i + step), c.pictures, c.people, c.footage, d / f'{i:05}.mp4') for i in range(a, b, step)]
+        a, b = int(c.first * RATE), round(c.last * RATE); step = 40; jobs = [(i, min(b, i + step), c.pictures, c.people, d / f'{i:05}.mp4') for i in range(a, b, step)]
         with ProcessPoolExecutor(c.jobs) as pool: parts = list(pool.map(block, jobs))
         (d / 'list').write_text(''.join(f"file '{p}'\n" for p in parts)); music(c.song, d / 'music.wav'); long = (b - a) / RATE
         subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', str(d / 'list'), '-ss', str(a / RATE), '-i', str(d / 'music.wav'), '-map', '0:v', '-map', '1:a', '-t', f'{long:.4f}', '-c:v', 'libx264', '-preset', 'medium', '-crf', c.quality, '-pix_fmt', 'yuv420p', '-profile:v', 'high', *COLOUR, '-c:a', 'aac', '-b:a', '256k', '-movflags', '+faststart', str(c.out)], check=True)

@@ -8,6 +8,7 @@ HIT = 8 / 9   # The last chord comes this long after the start of the last shot
 at_bar = lambda n: LEAD + n * BAR
 # The song is shortened where nobody sings, a little before a bar: (second of the song, seconds taken). From the last chorus on it stays whole.
 MUSIC = [(0, at_bar(8) - .66), (at_bar(12) - .66, 12 * BAR + .26), (at_bar(12) - .40, .38), (at_bar(43) - .02, 16 * BAR - .34), (at_bar(63) - .36, FILM - at_bar(36) + .36)]
+W, C = (.97, .98, 1), (.84, .92, 1)
 S = lambda a, b, t: (lambda x: x * x * (3 - 2 * x))(min(1, max(0, (t - a) / (b - a))))
 mix = lambda a, b, k: tuple(p + (q - p) * k for p, q in zip(a, b)) if isinstance(a, tuple) else a + (b - a) * k
 
@@ -180,6 +181,38 @@ class End(Front):
     def camera(self, t): k = 1 - (1 - min(1, t / self.T)) ** 2; return mix((0, -26, 1.6), (0, -31, 1.7), k), (0, 0, mix(4.2, 4.75, k)), 43, 0, (0, -3, 3), .12
     def light(self, s, t): k = .04 + .96 * S(HIT - .05, HIT + .1, t); self.p.front_light(s, k); self.windows(s, k); assemble(s, 9); s.lamp('people', (5, -29, 7), (0, -14.5, .3), 900 * k, .4, (.98, .98, 1), 50); self.p.live(s, t, BEAT)
 
+class Tour(Shot):
+    """The college after the welcome, without a word."""
+    printed = ()
+    def build(self, p):
+        import tour; s = p.Set(self.plan, self.plan_at, self.printed); getattr(tour, self.place)(s); self.p = p; self.q = tour; return s
+class Court(Tour):
+    place = 'court'; exposure = -1.0
+    def camera(self, t): k = t / self.T; return mix((-4.6, -37.4, .62), (.6, -36.6, 1.05), k), mix((.6, -29.5, 1.05), (1.6, -29, 1.15), k), 56, -2 + 3 * k, (1.2, -30, .8), .035
+    def light(self, s, t): self.p.front_light(s, .9); s.lamp('people', (-9, -37, 7), (0, -29.5, .3), 1500, .2, W, 75); s.lamp('rim', (9, -23, 6), (0, -30, .3), 700, .6, W, 75); self.p.live(s, t, BEAT); self.q.throw(s, t, BEAT)
+class Second(Tour):
+    place = 'block2'; exposure = -1.1
+    def camera(self, t): k = S(-.6, self.T + .6, t); return mix((2.9, -13.6, .7), (-.9, -9.6, 1.9), k), mix((.2, 0, 2.5), (0, 0, 2.75), k), 62, 3 - 3 * k, (0, -2, 1.5), .05
+    def light(self, s, t): self.q.sun(s, 1, (-13, -15, 13), (0, -1, 2), 3400, ((12, -10, 6), (0, -2, 1.5), 500)); self.p.live(s, t, BEAT)
+class Cafe(Tour):
+    place = 'cafeteria'; exposure = -.9
+    def camera(self, t): k = t / self.T; return mix((-6.6, -8.2, 1.35), (-1.6, -7.4, 1.75), k), mix((-1.2, 0, 2.1), (-.4, 0, 2.05), k), 56, 2 - 3 * k, (-1, -.8, 1.5), .06
+    def light(self, s, t): self.q.sun(s, 1, (-9, -12, 9), (0, 0, 1.2), 1700, ((9, -6, 4), (0, 1, 1), 260)); s.lamp('in', (0, .6, 3.3), (0, .6, 0), 260, 5, W, 170); self.p.live(s, t, BEAT)
+class Buses(Tour):
+    place = 'buses'; exposure = -1.05; plan = 14.0
+    def camera(self, t): k = S(-.5, self.T + .5, t); return mix((-9.5, -11.5, 1.5), (-4.5, -12.5, 3.3), k), mix((-.5, 2, 1.9), (.4, 2, 1.7), k), 58, -2 + 2 * k, (0, 0, 1.5), .08
+    def light(self, s, t): self.q.sun(s, 1, (-16, -16, 15), (0, 1, 1), 6000, ((14, 14, 9), (0, 3, 1), 1500)); self.q.drive(s, t, S); self.p.live(s, t, BEAT)
+class Avenue(Tour):
+    place = 'avenue'; exposure = -.8; plan = 16.0
+    def camera(self, t): k = t / self.T; return mix((-1.8, -20, 15.0), (0, -11, 18.5), k), mix((-.8, 6, 0), (0, 16, 0), k), 60, 5 - 5 * k, (0, 6, 0), .10
+    def light(self, s, t): k = 1 - .97 * S(CHORD - at_bar(57) - 1.5, CHORD - at_bar(57) - .5, t); self.q.sun(s, k, (-42, -6, 34), (0, 12, 0), 42000, ((30, 60, 26), (0, 20, 0), 12000)); self.p.live(s, t, BEAT)
+class Whole(Tour):
+    """The last chord: all of the college, and the camera leaves."""
+    place = 'whole'; exposure = -1.45
+    def camera(self, t): k = 1 - (1 - t / self.T) ** 2; return mix((0, -17.5, 6.6), (0, -34, 17.5), k), mix((0, 1, 2.9), (0, 6, .6), k), 52, 0, (0, 0, 3), .10
+    def light(self, s, t): self.p.front_light(s, .8); s.lamp('sky', (-34, -26, 34), (0, 12, 0), 26000, .2, W, 80); s.lamp('back', (30, 58, 24), (0, 24, 2), 9000, 1.5, C, 80); self.windows(s, 1); assemble(s, 9); self.p.live(s, t, BEAT)
+    windows = Front.windows
+
 def hang(s, share, t):
     """Lets the cloth of the banner hang and swing."""
     me = s.scene.objects['cloth'].data; nx, nz = 18, 90; long = 5.6; wide = long * .24; top = 6.95; co = []
@@ -211,8 +244,8 @@ def assemble(s, t):
 ORDER = [('table', 2, Table), ('arch', 3, Arch), ('palms', 2, Palms), ('arrive', 1.5, Arrive), ('medal', 1.5, Medal), ('block', 2, Block),
          ('unroll', 2, Unroll), ('launch', 2, Launch), ('themes', 4, Themes),
          ('vine', 1.5, Vine), ('honour', 1.5, Honour), ('group', 2, Group), ('break', 3, Break),
-         ('rise', 3, Rise), ('night', 6, Night), ('principal', 2.25, Principal), ('convener', 2.25, Convener), ('team', 2.5, Team), ('hall', 2, Hall), ('stage', 2, Stage), ('end', None, End), ('life', None, None)]   # life: the real college, filmed; cut.py lays it in
-UNTIL = dict(stage=at_bar(48) - HIT, end=at_bar(50), life=FILM); CHORD = at_bar(59)   # The welcome comes with the last chorus; the last chord of the song closes the film
+         ('rise', 3, Rise), ('night', 6, Night), ('principal', 2.25, Principal), ('convener', 2.25, Convener), ('team', 2.5, Team), ('hall', 2, Hall), ('stage', 2, Stage), ('end', None, End), ('court', 2, Court), ('second', 1.5, Second), ('cafe', 1.5, Cafe), ('buses', 2, Buses), ('avenue', 2, Avenue), ('whole', None, Whole)]
+UNTIL = dict(stage=at_bar(48) - HIT, end=at_bar(50), whole=FILM); CHORD = at_bar(59)   # The welcome comes with the last chorus; the last chord of the song closes the film
 SHOTS, at = {}, 0.0
 for name, bars, kind in ORDER:
     long = UNTIL[name] - at if name in UNTIL else bars * BAR + (LEAD if not at else 0); a, b = round(at * RATE), round((at + long) * RATE); shot = kind() if kind else None

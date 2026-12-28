@@ -6,6 +6,7 @@ A two-minute film that welcomes the participants of CMR Hackfest 4.0 (8 & 9 Janu
 |---|---|
 | `film/paper.py` | Card, trees, lamps and camera: what every set is built with |
 | `film/places.py` | The sets: entrance, avenue, palm avenue, college front, Block 4, auditorium and stage, the people, the signs of Hackfest 3.0 and 4.0 |
+| `film/tour.py` | The sets after the welcome: the court, Block II, the cafeteria, the buses, the avenue, the whole college from the air |
 | `film/shots.py` | The shots: camera, light and movement, timed to the bars of the music |
 | `film/plan.py` | Draws the plans that are printed on the card |
 | `film/look.py`, `film/cut.py` | Colour, titles, and the finished film |
@@ -14,8 +15,6 @@ A two-minute film that welcomes the participants of CMR Hackfest 4.0 (8 & 9 Janu
 One picture, drawn on your own computer: `pip install bpy==5.3.1`, then `cd film && python shots.py rise 60:61 1280 24 out`.
 
 Everything that is drawn is card, the people too, except two photographs: the principal and the main convener. Those photographs, their names and the music are **not** in this repository; `cut.py --people FOLDER` lays them in.
-
-After the welcome the film shows the real college. Those films are not in this repository either; `cut.py --footage FOLDER` lays them in.
 
 ## Rights
 
