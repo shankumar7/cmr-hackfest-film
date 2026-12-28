@@ -6,7 +6,7 @@
 PICTURES holds what the workflow "Draw" leaves (SHOT_FRAME.jpg). The song is not part of this repository.
 FOLDER holds a folder for every person (principal, convener) with photo.png, mask.png (white: the person) and title.txt (a small line, a large line; for team two of them);
 it is not part of it either, nor is the folder with the films of the campus: clips.txt there names on each line a file, its
-first second, its speed, its length in bars and how much it grows. Needs numpy, opencv-python-headless,
+first second, its speed, its length in bars, how much it grows and, for one that is too bright, how much colour it keeps. Needs numpy, opencv-python-headless,
 pillow and ffmpeg.
 """
 import argparse, math, os, subprocess, tempfile
@@ -14,7 +14,7 @@ from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 import cv2, numpy as np
 from PIL import Image, ImageDraw, ImageFont
-from shots import SHOTS, MUSIC, BAR, BEAT, RATE, LAST, LEAD, HIT, FILM, S
+from shots import SHOTS, MUSIC, BAR, BEAT, RATE, LAST, LEAD, HIT, CHORD, FILM, S
 from look import grade, RED
 HERE = Path(__file__).resolve().parent; WIDE = int(os.environ.get('FILM_WIDE', 1920)); HIGH = WIDE * 9 // 16
 norm = lambda v: v / np.linalg.norm(v)
@@ -40,7 +40,9 @@ TITLES = [
     ('principal', .3, 2.25, '@', '@', .055, .27, 7, .068, 4, 0, 0),
     ('team', .25, 2.5, '@', '@', .05, .14, 8, .050, 3, 0, 0),
     ('team', .55, 2.5, '@2', '@', .53, .14, 8, .050, -3, 0, 0),
-    ('life', .25, 2, 'OUT OF THE PAPER', 'INTO REAL LIFE', .075, .84, 8, .080, 5, 0, 1),
+    ('life', .35, 2, 'UGC AUTONOMOUS', 'NAAC A+ GRADE', .065, .86, 8, .074, 0, 0, 0),
+    ('life', 4.08, 5, '75+ WITH A PH.D.', '320+ FACULTY', .065, .86, 8, .074, 0, 0, 0),
+    ('life', 6.08, 7, 'A FLEET OF', '60+ COLLEGE BUSES', .065, .86, 8, .074, 0, 0, 0),
     ('hall', .4, 2, 'CENTRAL AUDITORIUM', 'YOUR SEAT IS READY', .285, .90, 7, .074, 0, 0, 0),
 ]
 CAP = .73   # Height of a capital as a share of the font size
@@ -124,7 +126,7 @@ def life(t, folder):
     """The real campus: films from FOLDER, in colour, as prints with a white edge. The first begins without colour, like the card before it. Gives the picture and the time since the last cut."""
     if 'life' not in STATE: STATE['life'] = [(folder / q[0], *map(float, q[1:])) for q in (l.split('#')[0].split() for l in (folder / 'clips.txt').read_text().splitlines()) if q]; STATE['reel'] = {}
     at = 0.0
-    for i, (file, begin, speed, bars, zoom) in enumerate(STATE['life']):
+    for i, (file, begin, speed, bars, zoom, *tone) in enumerate(STATE['life']):
         if t < at + bars * BAR - .001 or i == len(STATE['life']) - 1: break
         at += bars * BAR
     t2 = t - at
@@ -137,7 +139,7 @@ def life(t, folder):
         r[1] += 1; r[2] = p
     p = r[2].astype(np.float32); h, w = p.shape[:2]; z = 1.02 + zoom * t2 / (bars * BAR); k = max(WIDE / w, HIGH / h) * z
     p = cv2.warpAffine(p, np.float32([[k, 0, WIDE / 2 - k * w / 2], [0, k, HIGH / 2 - k * h / 2]]), (WIDE, HIGH), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE); f = WIDE / 1920
-    p = p + .55 * (p - cv2.GaussianBlur(p, (0, 0), 2.0 * f)); p = np.clip(p, 0, 255) / 255; l = (p @ np.float32([.114, .587, .299]))[..., None]; c = l + .35 * (l * l * (3 - 2 * l) - l); colour = 1.12 * (S(1.0 * BAR, 1.6 * BAR, t) if i == 0 else 1); p = np.clip(c + (p - l) * colour, 0, 1) * 255
+    p = p + .55 * (p - cv2.GaussianBlur(p, (0, 0), 2.0 * f)); p = np.clip(p, 0, 255) / 255; l = (p @ np.float32([.114, .587, .299]))[..., None]; c = l + .35 * (l * l * (3 - 2 * l) - l) if not tone else .90 * l ** 1.18; colour = (tone[0] if tone else 1.12) * (S(1.0 * BAR, 1.6 * BAR, t) if i == 0 else 1); p = np.clip(c + (p - l) * colour, 0, 1) * 255
     p = p + 9 * cv2.GaussianBlur(np.random.default_rng(int(t * RATE)).normal(0, 1, (HIGH, WIDE)).astype(np.float32), (0, 0), .8 * f)[..., None]
     e = round(34 * f); q = np.full_like(p, 236); q[e:-e, e:-e] = p[e:-e, e:-e]; q[e:e + round(3 * f), e:-e] *= .72; q[e:-e, e:e + round(3 * f)] *= .72; return q, t2
 
@@ -157,16 +159,17 @@ def frame(n, pictures, people=None, footage=None):
     if name == 'life':
         if footage: p, t2 = life(t, footage)
         else: p, t2 = np.full((HIGH, WIDE, 3), 40, np.float32), t
-        p = titles(p, name, t, STILL, (b - a) / RATE); t = t2
+        p = titles(p, name, t, STILL, (b - a) / RATE); t = t2; now = n / RATE
+        if now < CHORD: p = p * (1 - .97 * S(CHORD - 1.5, CHORD - .5, now))   # dark in the silence, and back on the last chord
     else: p = drawn(name, n, k, t, shot, pictures, people)
     if name == 'end': p = ending(p, t)
     # The camera breathes, and feels the beat while the drums play.
     time = n / RATE; song = time - LEAD; since = song % BEAT; loud = 12 * BAR - .02 <= song < 20 * BAR or 28 * BAR - .02 <= song < 57.5 * BAR; first = name in ('unroll', 'rise'); down = (song + .01) % (2 * BEAT) < BEAT
     z = 1.006 + (math.exp(-since * 10) * (.0055 if down else .003) + math.exp(-t * 7) * (.028 if first else .010) if loud else 0); dx, dy = (.8 * math.sin(n * .37) + .5 * math.sin(n * .83)) * f, (.8 * math.sin(n * .29 + 1) + .4 * math.sin(n * .71)) * f
     p = cv2.warpAffine(p.astype(np.float32), np.float32([[z, 0, WIDE / 2 * (1 - z) + dx], [0, z, HIGH / 2 * (1 - z) + dy]]), (WIDE, HIGH), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
-    flash = math.exp(-t * 11) * (.55 if first else .16 if loud else 0) + (math.exp(-(t - HIT) * 8) * .45 if name == 'end' and t >= HIT else 0)
+    flash = math.exp(-t * 11) * (.55 if first else .16 if loud else 0) + (math.exp(-(t - HIT) * 8) * .45 if name == 'end' and t >= HIT else 0) + (math.exp(-(time - CHORD) * 8) * .45 if time >= CHORD else 0)
     if flash > .01: p = p + (255 - p) * flash * np.float32([1, .98, .95])
-    light = min(1, time / .8, max(0, (LAST - 1 - n) / RATE / 1.0)); return np.clip(p * light + np.random.default_rng(n).random((HIGH, WIDE, 1)).astype(np.float32) - .5, 0, 255).round().astype(np.uint8)
+    light = min(1, time / .8, max(0, (LAST - 1 - n) / RATE / 2.0)); return np.clip(p * light + np.random.default_rng(n).random((HIGH, WIDE, 1)).astype(np.float32) - .5, 0, 255).round().astype(np.uint8)
 
 COLOUR = ['-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709']
 def block(job):

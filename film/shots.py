@@ -174,7 +174,7 @@ class Team(Shot):
             k = min(1, max(0, (t - .12 - i * BEAT / 4) / .26)); o.hide_render = k <= 0; o.location = (x, y, -2.2 * (1 - k) ** 2.2 + .05 * max(0, math.sin((t / BEAT + own * .3) * math.pi))); o.rotation_euler = (0, math.radians(1.6 * math.sin(t / BEAT * math.pi / 2 + own * 6)), math.radians(-x * 3))
 
 class End(Front):
-    """The whole college, straight on, on the last chord. Everything is lit."""
+    """The whole college, straight on, when the last chorus begins. Everything is lit."""
     exposure = -.6
     def build(self, p): s = Front.build(self, p); s.mixed = True; p.crowd(s, [(-8.5, 8.5, -17.2, -12.0, 64)], .60, 0, 'cheer', near=.42); return s
     def camera(self, t): k = 1 - (1 - min(1, t / self.T)) ** 2; return mix((0, -26, 1.6), (0, -31, 1.7), k), (0, 0, mix(4.2, 4.75, k)), 43, 0, (0, -3, 3), .12
@@ -211,11 +211,11 @@ def assemble(s, t):
 ORDER = [('table', 2, Table), ('arch', 3, Arch), ('palms', 2, Palms), ('arrive', 1.5, Arrive), ('medal', 1.5, Medal), ('block', 2, Block),
          ('unroll', 2, Unroll), ('launch', 2, Launch), ('themes', 4, Themes),
          ('vine', 1.5, Vine), ('honour', 1.5, Honour), ('group', 2, Group), ('break', 3, Break),
-         ('rise', 3, Rise), ('night', 6, Night), ('principal', 2.25, Principal), ('convener', 2.25, Convener), ('team', 2.5, Team), ('hall', 2, Hall), ('stage', 2, Stage), ('life', None, None), ('end', None, End)]   # life: the real campus, filmed; cut.py lays it in
-LAST_SHOT = at_bar(59) - HIT   # The silence before the last chord
+         ('rise', 3, Rise), ('night', 6, Night), ('principal', 2.25, Principal), ('convener', 2.25, Convener), ('team', 2.5, Team), ('hall', 2, Hall), ('stage', 2, Stage), ('end', None, End), ('life', None, None)]   # life: the real college, filmed; cut.py lays it in
+UNTIL = dict(stage=at_bar(48) - HIT, end=at_bar(50), life=FILM); CHORD = at_bar(59)   # The welcome comes with the last chorus; the last chord of the song closes the film
 SHOTS, at = {}, 0.0
 for name, bars, kind in ORDER:
-    long = bars * BAR + (LEAD if not at else 0) if bars else (LAST_SHOT if name == 'life' else FILM) - at; a, b = round(at * RATE), round((at + long) * RATE); shot = kind() if kind else None
+    long = UNTIL[name] - at if name in UNTIL else bars * BAR + (LEAD if not at else 0); a, b = round(at * RATE), round((at + long) * RATE); shot = kind() if kind else None
     if shot: shot.T = (b - a) / RATE
     SHOTS[name] = (a, b, shot); at += long
 LAST = round(FILM * RATE)
