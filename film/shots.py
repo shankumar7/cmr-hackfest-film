@@ -26,14 +26,21 @@ class Table(Shot):
 class Arch(Shot):
     """The entrance: first only an outline against the lit avenue, then the lamps come on."""
     exposure = -.1
-    def build(self, p): s = p.Set(self.plan, self.plan_at, self.printed); p.arch(s); self.p = p; return s
+    people = [(-4.7, -1.2, -7, 5, 9), (1.2, 4.7, -6, 6, 9)]; speed = .55
+    def build(self, p): s = p.Set(self.plan, self.plan_at, self.printed); p.arch(s); p.crowd(s, self.people, .95, 180, 'walk', (0, self.speed)); self.p = p; return s
     def camera(self, t): k = t / self.T; return mix((2.6, -13.5, 1.3), (1.0, -10.4, 1.6), k), mix((-.5, 4, 3.1), (-.2, 4, 3.0), k), 58, 2 - 2 * k, (0, 0, 3.2), .13
     def light(self, s, t):
-        self.p.arch_light(s, 1); on = S(BAR, BAR + .12, t) * (1 - .8 * S(BAR + .2, BAR + .26, t) + .8 * S(BAR + .3, BAR + .36, t)); s.scene.objects['key'].data.energy = 1500 * on; s.scene.objects['far'].data.energy = 7000 * S(0, 2.2, t); s.scene.objects['side'].data.energy = 2600 * S(.4, 3, t); s.fill(.003 + .012 * on); s.reveal(-.1 + 1.4 * S(BAR, 3 * BAR, t))
+        self.p.arch_light(s, 1); on = S(BAR, BAR + .12, t) * (1 - .8 * S(BAR + .2, BAR + .26, t) + .8 * S(BAR + .3, BAR + .36, t)); s.scene.objects['key'].data.energy = 1500 * on; s.scene.objects['far'].data.energy = 7000 * S(0, 2.2, t); s.scene.objects['side'].data.energy = 2600 * S(.4, 3, t); s.fill(.003 + .012 * on); s.reveal(-.1 + 1.4 * S(BAR, 3 * BAR, t)); self.p.live(s, t, BEAT)
 class Avenue(Arch):
     """Down the avenue, between the trees, while the light wanders through them."""
+    people = [(-4.4, -1.2, 19, 34, 9), (1.2, 4.4, 11, 34, 14)]
     def camera(self, t): k = t / self.T; return mix((-2.9, 5, .8), (-2.5, 13, 1.25), k), mix((.2, 30, 2.4), (.4, 40, 2.6), k), 54, -4 + 3 * k, mix((0, 14, 1.5), (0, 24, 2), k), .13
-    def light(self, s, t): self.p.arch_light(s, 1); s.lamp('key', (-13, -10, 10), (1, 0, 2.8), 0); s.lamp('far', (0, 66, 14), (0, 20, 0), 9000, .8, (.92, .96, 1), 60); s.lamp('side', (-24, 12 + t * 3.2, 9), (4, 20 + t * 3.2, 0), 5200, .3, (.97, .98, 1), 60)
+    def light(self, s, t): self.p.arch_light(s, 1); s.lamp('key', (-13, -10, 10), (1, 0, 2.8), 0); s.lamp('far', (0, 66, 14), (0, 20, 0), 9000, .8, (.92, .96, 1), 60); s.lamp('side', (-24, 12 + t * 3.2, 9), (4, 20 + t * 3.2, 0), 5200, .3, (.97, .98, 1), 60); self.p.live(s, t, BEAT)
+class Gate(Arch):
+    """Over the entrance, as from a drone: the avenue opens behind it."""
+    people = [(-4.4, -1.2, -3, 20, 12), (1.2, 4.4, -3, 20, 12)]; exposure = -.15
+    def camera(self, t): k = S(-.8, self.T + .8, t); return mix((-1.2, -10.5, 6.2), (.4, -6.2, 8.8), k), mix((-.2, 7, 1.0), (.1, 12, 0), k), 58, -2 + 2 * k, (0, 2, 2), .09
+    def light(self, s, t): self.p.arch_light(s, 1); s.lamp('side', (-24, 14, 13), (2, 16, 0), 5200, .4, (.97, .98, 1), 60); self.p.live(s, t, BEAT)
 
 class Front(Shot):
     exposure = -.45; printed = ('road', 'board'); sign = True
@@ -59,8 +66,14 @@ class Numbers(Front):
     def camera(self, t): k = t / self.T; e = -1 if self.left else 1; return mix((e * 7.6, -4.6, 1.5), (e * 5.6, -4.2, 2.6), k), mix((e * 4.7, 0, 2.05), (e * 4.2, 0, 2.75), k), 44, e * (5 - 3 * k), mix((e * 4.4, 0, 1.7), (e * 4.4, 0, 3.1), k), .09
     def light(self, s, t): self.p.front_light(s, .75); s.lamp('spot', ((-9 + t * 3) if self.left else (9 - t * 3), -7, 5.5), (-4.4 if self.left else 4.4, 0, 2.2), 420, .15, (.98, .98, 1), 50, 'SPOT')
 class Right(Numbers): left = False
+class Arrive(Front):
+    """Among the people who walk to the college with their bags."""
+    exposure = -.3
+    def build(self, p): s = Front.build(self, p); p.crowd(s, [(-4.4, -.5, -18.6, -12, 13), (.9, 4.6, -18.6, -12, 13)], .56, 180, 'walk', (0, .42)); return s
+    def camera(self, t): k = t / self.T; return mix((.45, -21.4, .42), (.15, -19.9, .62), k), mix((.3, -8, 1.25), (0, -6, 1.75), k), 52, 3 - 3 * k, mix((0, -17.0, .4), (0, -13.5, .6), k), .05
+    def light(self, s, t): self.p.front_light(s, 1); s.lamp('people', (-6, -21, 4.5), (0, -14.5, .2), 420, .2, (.98, .98, 1), 70); assemble(s, 9); self.p.live(s, t, BEAT)
 class Air(Front):
-    """The college from the air, as the drone sees it in the shot before."""
+    """The college from the air."""
     def camera(self, t): k = t / self.T; return mix((.2, -19.5, 7.2), (.0, -23.5, 6.6), k), mix((-.1, 2, 2.3), (0, 2, 2.6), k), 60, 0, (0, 0, 3), .10
     def light(self, s, t): self.p.front_light(s, 1); a = t * .5; s.lamp('key', (-19 + a, -13, 9), (0, -1, 2), 1200, .4, (.97, .98, 1), 40)
 
@@ -111,21 +124,24 @@ class Low(Front):
     """From the ground past the sign up to the tower."""
     def camera(self, t): k = t / self.T; return mix((3.4, -10.6, .6), (2.2, -9.9, .75), k), mix((-.6, 0, 3.2), (-.2, 0, 3.4), k), 62, 7 - 3 * k, (0, -1, 3.8), .09
 
-class Gallery(Shot):
-    """The launch of the banner, in frames on a wall of card."""
-    printed = ('road',); exposure = .1
-    def build(self, p): s = p.Set(self.plan, self.plan_at, self.printed); p.gallery(s); return s
-    def camera(self, t): k = t / self.T; return mix((-6.2, -7.6, 2.0), (3.0, -8.0, 2.4), k), mix((-3.0, 0, 2.35), (1.6, 0, 2.3), k), 60, 3 - 4 * k, mix((-4.0, 0, 2.7), (2.4, 0, 2.7), k), .06
-    def light(self, s, t):
-        s.fill(.03, (.95, .97, 1))
-        for i, x in enumerate((-5.6, 0, 5.6)): s.lamp(f'l{i}', (x - 1.2, -4.6, 5.9), (x, 0, 2.5), 330, .15, (.98, .98, 1), 56, 'SPOT')
-        s.lamp('window', (-9 + t, -8.5, 5.5), (0, 0, 1), 260, .3, (.92, .96, 1), 60)
+class Palms(Shot):
+    """The palm avenue from a roof. People walk on both roads."""
+    exposure = -.1
+    def build(self, p): s = p.Set(self.plan, self.plan_at, self.printed); p.palms(s); p.crowd(s, [(-2.9, -1.2, -1, 17, 8)], .95, 180, 'walk', (0, .75)); p.crowd(s, [(1.2, 2.9, 1, 20, 8)], .95, 0, 'walk', (0, -.75)); self.p = p; return s
+    def camera(self, t): k = t / self.T; return mix((2.6, -10.5, 7.6), (.9, -7.4, 8.4), k), mix((-.5, 7.5, 0), (-.1, 9.5, 0), k), 54, 5 - 4 * k, (0, 6, .5), .09
+    def light(self, s, t): self.p.palms_light(s, 1); self.p.live(s, t, BEAT)
+class Launch(Block):
+    """The launch of the banner, in card: people cheer under it, paper falls, balloons go up."""
+    printed = ('road',); share = 1.0; exposure = .15
+    def build(self, p): s = p.Set(self.plan, self.plan_at, self.printed); p.launch(s); self.p = p; return s
+    def camera(self, t): k = S(-.6, self.T + .6, t); return mix((-2.5, -7.4, .62), (1.5, -7.0, .95), k), mix((-.5, -1.5, 1.12), (.15, -1.5, 1.30), k), 55, -3 + 4 * k, (0, -2.7, .5), .055
+    def light(self, s, t): self.p.block_light(s, .8); s.lamp('people', (3.6, -8.5, 4.6), (0, -2.6, .5), 330, .2, (.98, .98, 1), 60, 'SPOT'); self.windows(s, 1); hang(s, 1, t + 1); self.p.live(s, t, BEAT); self.p.rain(s, t); self.p.lift(s, t)
 
 class Hall(Shot):
     """The auditorium. The seats take their colour row by row, on the beat."""
     printed = (); exposure = .3
     def build(self, p): s = p.Set(self.plan, self.plan_at, self.printed); p.hall(s, 0); self.p = p; return s
-    def camera(self, t): k = t / self.T; return mix((-.4, -9.4, 2.9), (.5, -6.0, 2.3), k), mix((0, 8, 2.0), (0, 8, 2.2), k), 66, 0, (0, 4, 1), .05
+    def camera(self, t): k = t / self.T; return mix((-.4, -9.4, 2.9), (.5, -6.6, 2.4), k), mix((0, 8, 2.0), (0, 8, 2.2), k), 66, 0, (0, 4, 1), .05
     def rows(self, t): return 0 if t < BAR else 1 + int((t - BAR) / (BEAT / 2))
     def light(self, s, t):
         n = self.rows(t); self.p.hall_light(s, 1)
@@ -134,17 +150,20 @@ class Hall(Shot):
                 d = s.seats['lit' if k < n else 'plain']
                 if o.data != d: o.data = d
         for i in range(5): s.scene.objects[f'row{i}'].data.energy = 260 * (.25 + .75 * S(BEAT * i, BEAT * i + .08, t))
-class Seats(Hall):
-    """Along the first row to the sign on the wall."""
-    def camera(self, t): k = t / self.T; return mix((6.6, -5.6, 1.5), (4.4, -6.8, 1.9), k), mix((-3.6, 3, 1.9), (-5.2, 5, 2.4), k), 64, -2 + 2 * k, mix((3, 0, 1), (-2, 2, 1.2), k), .06
-    def rows(self, t): return 99
-    def light(self, s, t): Hall.light(self, s, t + 9)
+class Stage(Hall):
+    """From the seats to the stage: the signs light up, then the screen with the welcome."""
+    exposure = .15
+    def build(self, p): s = p.Set(self.plan, self.plan_at, self.printed); p.hall(s, 99, True); self.p = p; return s
+    def camera(self, t): k = S(-.9, self.T + .9, t); return mix((-1.9, 15.6, 2.95), (0, 6.6, 3.05), k), mix((-.5, -6, 2.6), (0, -11, 3.15), k), 56, -2 + 2 * k, mix((-1.5, 9, 1.8), (0, -11, 3.5), S(.8, 3.6, t)), .055
+    def light(self, s, t):
+        f = lambda a: S(a, a + .06, t) * (1 - .8 * S(a + .12, a + .16, t) + .8 * S(a + .20, a + .25, t)); self.p.stage_light(s, .55 + .45 * S(0, .1, t) - .35 * S(1.75 * BAR, 2 * BAR, t), f(BAR), f(2 * BAR)); self.p.live(s, t, BEAT)
 
 class End(Front):
     """The whole college, straight on, on the last chord. Everything is lit."""
     exposure = -.4
+    def build(self, p): s = Front.build(self, p); p.crowd(s, [(-8.5, 8.5, -17.2, -12.0, 64)], .60, 0, 'cheer', near=.42); return s
     def camera(self, t): k = 1 - (1 - min(1, t / self.T)) ** 2; return mix((0, -26, 1.6), (0, -31, 1.7), k), (0, 0, mix(4.2, 4.75, k)), 43, 0, (0, -3, 3), .12
-    def light(self, s, t): k = .04 + .96 * S(2 * BEAT - .05, 2 * BEAT + .1, t); self.p.front_light(s, k); self.windows(s, k); assemble(s, 9)
+    def light(self, s, t): k = .04 + .96 * S(2 * BEAT - .05, 2 * BEAT + .1, t); self.p.front_light(s, k); self.windows(s, k); assemble(s, 9); s.lamp('people', (5, -29, 7), (0, -14.5, .3), 900 * k, .4, (.98, .98, 1), 50); self.p.live(s, t, BEAT)
 
 def hang(s, share, t):
     """Lets the cloth of the banner hang and swing."""
@@ -172,11 +191,11 @@ def assemble(s, t):
         if k < 1: o.matrix_world = Matrix.Translation(Vector(f) * a) @ Matrix.Translation(m.translation) @ Matrix.Rotation(a * 1.6, 4, Vector(f).normalized()) @ Matrix.Translation(-m.translation) @ m
         else: o.matrix_world = m
 
-# name, bars; None: a piece of real film, kept outside of this project's files
+# name, bars
 ORDER = [('table', 4, Table), ('arch', 4, Arch), ('avenue', 3, Avenue), ('tower', 2.5, Tower), ('medal', 2.5, Medal), ('block', 4, Block),
-         ('unroll', 3, Unroll), ('themes', 2, Themes), ('gate', 2, None), ('push', 2, Push), ('numbers', 2, Numbers), ('drone', 2, None), ('air', 2, Air),
+         ('unroll', 3, Unroll), ('themes', 2, Themes), ('gate', 2, Gate), ('push', 2, Push), ('numbers', 2, Numbers), ('arrive', 2, Arrive), ('air', 2, Air),
          ('old', 2.5, Old), ('break', 4.5, Break),
-         ('rise', 3, Rise), ('sign', 2, Sign), ('campus', 2, None), ('gallery', 3, Gallery), ('themes2', 2, Themes2), ('right', 2, Right), ('low', 2, Low), ('hall', 5, Hall), ('seats', 2, Seats), ('end', None, End)]
+         ('rise', 3, Rise), ('sign', 2, Sign), ('palms', 2, Palms), ('launch', 3, Launch), ('themes2', 2, Themes2), ('right', 2, Right), ('low', 2, Low), ('hall', 3, Hall), ('stage', 4, Stage), ('end', None, End)]
 SHOTS, at = {}, 0.0
 for name, bars, kind in ORDER:
     long = bars * BAR if bars else FILM - at; a, b = round(at * RATE), round((at + long) * RATE); shot = kind() if kind else None

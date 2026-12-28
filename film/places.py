@@ -201,9 +201,9 @@ def hero(s):
     """The new sign: the H of the Hackfest large, the name before it."""
     parts = hack(s, (0, .1, 1.62), .0052, 'white', 'red'); s.box('maroon', -4.6, -1.5, 0, 4.6, 1.0, .5); s.box('red', -4.3, -1.3, .5, 4.3, .8, .62); s.box('black', -2.6, -.35, .62, 2.6, .6, 1.62); s.cut(.02); name = s.text('CMR HACKFEST 4.0', 'Poppins-Bold.ttf', .98, (0, -.95, .64), 'white', .10, 1.02); s.sheet('floor', [(-40, -40, 0), (40, -40, 0), (40, 40, 0), (-40, 40, 0)]); return parts, name
 
-def hall(s, lit=0):
+def hall(s, lit=0, stage=False):
     """The CMR auditorium, seen from the stage: blocks C, B and A of orange seats, the stepped ceiling with its rows of lights, the sign on the wall.
-    lit: how many rows, from the front, have their colour already."""
+    lit: how many rows, from the front, have their colour already. stage: with the stage and with people in the seats."""
     B = s.box; r = s.r; ROWS, STEP, RISE, HALF = 24, .98, .105, 14.0; s.light_card('bulb', (1, .98, .95), 26)
     def seat(mat):
         v, f = [], []; m = []
@@ -211,7 +211,7 @@ def hall(s, lit=0):
             n = len(v); c = len(pts); v.extend(place(x, y, -.035) for x, y in pts); v.extend(place(x, y, .035) for x, y in pts); f.append(tuple(n + i for i in range(c))); f.append(tuple(n + c + i for i in reversed(range(c)))); m.extend([k, k])
             for i in range(c): j = (i + 1) % c; f.append((n + i, n + c + i, n + c + j, n + j)); m.append(k)
         def rounded(w0, w1, h, q=.09): return [(-w0, 0), (w0, 0)] + [(w1 - q + q * math.cos(a), h - q + q * math.sin(a)) for a in (i * math.pi / 10 for i in range(6))] + [(-w1 + q - q * math.cos(a), h - q + q * math.sin(a)) for a in (i * math.pi / 10 for i in reversed(range(6)))]
-        slab(rounded(.225, .255, .66), lambda x, y, d: (x, .10 + y * .22 + d, .40 + y), 0); slab(rounded(.225, .235, .44, .06), lambda x, y, d: (x, .12 - y, .40 + y * .10 + d), 0)
+        slab(rounded(.225, .255, .66), lambda x, y, d: (x, .10 + y * .22 + d, .40 + y), 0); slab(rounded(.200, .222, .60, .07), lambda x, y, d: (x, .155 + y * .22 + d * .7, .415 + y), 1); slab(rounded(.225, .235, .44, .06), lambda x, y, d: (x, .12 - y, .40 + y * .10 + d), 0)
         for sx in (-1, 1): slab([(-.30, 0), (.12, 0), (.14, .60), (-.30, .60)], lambda x, y, d, sx=sx: (sx * .285 + d * .6, x + .02, y), 1)
         me = bpy.data.meshes.new('seat ' + mat); me.from_pydata(v, [], f); me.materials.append(s.card(mat)); me.materials.append(s.card('room')); me.polygons.foreach_set('material_index', m); return me
     s.seats = dict(plain=seat('white'), lit=seat('seat')); s.rows = []
@@ -235,9 +235,46 @@ def hall(s, lit=0):
     bulb = bpy.data.meshes.new('bulb'); bulb.from_pydata([(math.cos(i * .5236) * .075, math.sin(i * .5236) * .075, 0) for i in range(12)], [], [tuple(range(12))]); bulb.materials.append(s.mats['bulb'])
     for i, y in enumerate((-4.5, 1.5, 7.5, 13.5, 19.5)): rib(y, 1.0, 6.0 - i * .12)
     B('dark', -HALF, -16, 6.75, HALF, back, 6.9); s.cut(.008)
+    if stage: platform(s, HALF)
     # The sign on the wall to the left looks into the room.
     turn = Matrix.Translation((-HALF + .10, 3.4, 2.5)) @ Matrix.Rotation(math.pi / 2, 4, 'Z'); have = set(bpy.data.objects); cmr(s, (0, -.08, .25), .0082); s.box('white', -1.5, -.05, -.25, 1.5, .0, 3.1); s.cut(.02, 'plate'); bpy.context.view_layer.update()
     for o in set(bpy.data.objects) - have: o.matrix_world = turn @ o.matrix_world
+def platform(s, half):
+    """The stage: a front of wooden planks, the black wall with the two shining signs of CMR, the screen, sofas, a desk and the projector."""
+    B = s.box; r = s.r; F, K, H = -3.4, -11.0, .95; x = -half + 1.6
+    B('sand', -half + 1.6, K, 0, half - 1.6, F, H); B('white', -half + 1.5, F - .02, H - .05, half - 1.5, F + .10, H + .03)
+    while x < half - 1.65: w = min(r.uniform(.16, .34), half - 1.6 - x); d = r.uniform(0, .035); B(r.choice(('wood', 'sand', 'grey', 'cream')), x, F, .02, x + w - .012, F + .03 + d, H - .05); x += w
+    B('black', -half, K - .2, 0, half, K, 7); 
+    for sx in (-1, 1): a, b = sorted((sx * (half - 1.6), sx * half)); B('black', a, K, 0, b, F + .4, 7)
+    s.light_card('screen', (.95, .97, 1), 0).node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (.20, .21, .22, 1); s.light_card('letters', (.62, .002, .008), 0); B('dark', -3.75, K, 1.95, 3.75, K + .06, 5.75); B('screen', -3.65, K, 2.05, 3.65, K + .09, 5.65)
+    for n, c in (('green', (.03, .50, .16)), ('orange', (1, .10, .01)), ('navy', (.02, .13, 1))): s.light_card(n, c, 0)
+    back = Matrix.Rotation(math.pi, 4, 'Z')
+    for x in (-7.3, 7.3):
+        have = set(bpy.data.objects); cmr(s, (0, 0, 0), .0074); bpy.context.view_layer.update()
+        for o in set(bpy.data.objects) - have: o.matrix_world = Matrix.Translation((x, K + .10, 2.55)) @ back @ o.matrix_world
+        for i in (0, 1):                                              # sofas
+            a = x - 2.15 + i * 2.2; B('board', a, K + .5, H + .08, a + 2.05, K + 1.45, H + .42); B('board', a, K + .3, H + .08, a + 2.05, K + .62, H + .92)
+            for q in (a, a + 1.85): B('white', q, K + .4, H + .08, q + .20, K + 1.5, H + .64)
+            for q in (.24, 1.03): B('white', a + q, K + .62, H + .42, a + q + .76, K + 1.42, H + .54)
+    B('wood', 4.25, -5.7, H, 5.05, -5.1, H + 1.12); B('white', 4.18, -5.75, H + 1.12, 5.12, -5.02, H + 1.18)
+    for x in (-2.6, 2.6): B('ink', x - .35, F - .75, H + .03, x + .35, F - .30, H + .36)
+    B('white', -.22, 2.1, 4.30, .22, 2.6, 4.52); B('white', -.02, 2.33, 4.5, .02, 2.37, 6.3); B('ink', 7.4, -2.2, 4.0, 8.0, -1.7, 5.2)
+    s.words = []; turn = (math.pi / 2, 0, math.pi)
+    for words, size, z in (('WELCOME TO', .56, 4.72), ('CMR HACKFEST 4.0', 1.02, 3.56), ('8 & 9 JANUARY 2027', .52, 2.62)): s.words.append(s.text(words, 'stencil.ttf', size, (0, K + .13, z), 'letters', .006, 1.06, turn=turn, bevel=0))
+    r2 = __import__('random').Random(8)
+    for k, row in enumerate(s.rows):
+        for o in row:
+            if r2.random() < .60 and not (k in (13, 14, 15) and abs(o.location.x) < 1.0):
+                body = r2.choice(('white', 'white', 'board', 'grey', 'red')); h = 1.62 * r2.uniform(.94, 1.05); p = s.link('sitting', figure(s, 'sit', body, body)); p.scale = (h * 1.12, h, h); p.location = (o.location.x, o.location.y - .10, o.location.z - .30); p.rotation_euler = (0, math.radians(r2.uniform(-4, 4)), math.radians(r2.uniform(-12, 12)))
+    person(s, 5.9, -5.0, 1.70, 180, 'cheer'); s.people[-1] = (*s.people[-1][:9], H); s.cut(.008, 'stage')
+def glow(s, name, k): s.mats[name].node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value = k
+def stage_light(s, room, signs, screen):
+    """room: the lamps of the ceiling and the stage; signs: the two flowers; screen: the picture on the wall with the welcome."""
+    s.fill(.014 * room, W)
+    for i, y in enumerate((-4.5, 1.5, 7.5, 13.5, 19.5)): o = s.lamp(f'row{i}', (0, y - .2, 5.0), (0, y - .2, 0), (330 if i == 0 else 105) * room, 1, W, 150); o.data.shape = 'RECTANGLE'; o.data.size = 24; o.data.size_y = .3
+    s.lamp('stage', (0, -3.0, 5.6), (0, -9, 1), 420 * room, .5, W, 110); s.lamp('beam', (0, -10.7, 3.8), (0, 4, .8), 520 * screen, 3.2, C, 150); s.lamp('backs', (-9, 20, 5.2), (0, 6, .8), 170 * room, .4, W, 90)
+    glow(s, 'bulb', 26 * (.1 + .9 * room)); glow(s, 'screen', .92 * screen); glow(s, 'letters', .16 * screen); glow(s, 'green', .55 * signs); glow(s, 'orange', .75 * signs); glow(s, 'navy', 1.1 * signs)
+    for o in s.words: o.hide_render = screen < .02
 def hall_light(s, k=1.0):
     s.fill(.012 * k, W)
     for i, y in enumerate((-4.5, 1.5, 7.5, 13.5, 19.5)): o = s.lamp(f'row{i}', (0, y - .2, 5.0), (0, y - .2, 0), 260 * k, 1, W, 150); o.data.shape = 'RECTANGLE'; o.data.size = 24; o.data.size_y = .3
@@ -257,13 +294,101 @@ def table(s):
     a, b = medal(s, (0, 0, 0), .62); turn = T((-.75, .75, .07)) @ R(-14, 'Z') @ R(-90, 'X')
     for o in (a, b): bpy.context.view_layer.update(); o.matrix_world = turn @ o.matrix_world
 
-PHOTOS = [(-5.6, 2.75, 3.6, 2.7), (0, 2.75, 4.6, 3.45), (5.6, 2.75, 3.6, 2.7)]   # middle and size of the frames on the wall of the gallery
-def gallery(s):
-    """A long white room of card with frames on its wall. The photographs are put in when the film is cut: they are not part of this project's files."""
-    B = s.box; B('wall', -14, .1, 0, 14, .3, 7); B('white', -14, -9, 6.4, 14, .3, 6.6); B('white', -14, .0, 0, 14, .1, .25)
-    for x, z, w, h in PHOTOS:
-        a, b, c, d = x - w / 2, x + w / 2, z - h / 2, z + h / 2; B('white', a, .03, c, b, .1, d)
-        for q in ((a - .1, c - .1, b + .1, c), (a - .1, d, b + .1, d + .1), (a - .1, c, a, d), (b, c, b + .1, d)): B('dark', q[0], -.06, q[1], q[2], .1, q[3])
-    for x in (-10, -2.9, 2.9, 10): B('white', x - .16, -.35, 0, x + .16, .1, 6.4)
-    for i in range(12): B('white', -13 + i * 2.3, -8.6, 6.0, -12.7 + i * 2.3, 0, 6.4)
-    s.cut(.012); s.sheet('road', [(-14, -9, 0), (14, -9, 0), (14, .3, 0), (-14, .3, 0)])
+# People: figures without faces, glued together from layers of card, one unit high. They look towards -Y.
+def limb(a, b, q0, q1, n=5):
+    """The outline of an arm or a leg from a to b, round at its ends."""
+    w = math.atan2(b[1] - a[1], b[0] - a[0]); return [(c[0] + q * math.cos(w + h + i * math.pi / n), c[1] + q * math.sin(w + h + i * math.pi / n)) for c, q, h in ((b, q1, -math.pi / 2), (a, q0, math.pi / 2)) for i in range(n + 1)]
+oval = lambda x, z, a, b, n=18: [(x + a * math.cos(i * 6.2832 / n), z + b * math.sin(i * 6.2832 / n)) for i in range(n)]
+def figure(s, pose, body='white', second='grey', saree=False, bag=None):
+    """pose: stand, cheer, clap, hold, step0, step1, sit. Every kind of figure is cut only once."""
+    kept = s.__dict__.setdefault('figures', {}); key = (pose, body, second, saree, bag)
+    if key in kept: return kept[key]
+    P = [(oval(0, .915, .060, .076), -.035, .035, 0), (limb((0, .78), (0, .87), .034, .028), -.024, .024, 0), ([(-.135, .755), (-.095, .80), (.095, .80), (.135, .755), (.098, .49), (-.098, .49)][::-1], -.045, .045, 0)]
+    if saree:
+        P += [([(-.095, .52), (.095, .52), (.150, .02), (-.150, .02)][::-1], -.055, .055, 1), ([(-.125, .79), (-.050, .81), (.112, .46), (.060, .42)][::-1], -.062, -.046, 1), (oval(.0, .925, .072, .078), .036, .060, 3), (limb((-.10, .77), (-.13, .30), .030, .045), .046, .060, 1)]
+    elif pose == 'sit': P += [(oval(0, .930, .066, .070), .010, .050, 3)]
+    else:
+        for sx, up in ((-1, .10 if pose == 'step0' else 0), (1, .10 if pose == 'step1' else 0)): P += [(limb((sx * .050, .50), (sx * .062, .05 + up), .052, .034), -.036, .036, 1), (limb((sx * .058, .022 + up), (sx * .100, .020 + up), .024, .019), -.058, .036, 1)]
+        P += [(oval(0, .945, .064, .056), .010, .046, 3)]
+    A = dict(stand=((.165, .60), (.150, .43)), cheer=((.225, .87), (.180, 1.05)), clap=((.185, .62), (.045, .69)), hold=((.180, .60), (.095, .56)), sit=((.170, .60), (.120, .50))).get(pose)
+    for sx in (-1, 1):
+        e, h = A or ((.170, .61), (.165 - .03 * sx * (1 if pose == 'step0' else -1), .46)); q = (sx * .125, .755); e, h = (sx * e[0], e[1]), (sx * h[0], h[1]); y = -.030 if pose in ('clap', 'hold') else 0; P += [(limb(q, e, .034, .028), y - .026, y + .026, 0), (limb(e, h, .028, .024), y - .036, y + .020, 0)]
+    if bag: P += [([(-.095, .74), (-.070, .78), (.070, .78), (.095, .74), (.100, .52), (-.100, .52)][::-1], .046, .120, 2), ([(-.065, .65), (.065, .65), (.065, .54), (-.065, .54)][::-1], .120, .142, 2)]
+    v, f, m = [], [], []
+    for loop, y0, y1, k in P:
+        n, c = len(v), len(loop); v += [(x, y0, z) for x, z in loop] + [(x, y1, z) for x, z in loop]; f += [tuple(n + i for i in range(c)), tuple(n + c + i for i in reversed(range(c)))] + [(n + i, n + c + i, n + c + (i + 1) % c, n + (i + 1) % c) for i in range(c)]; m += [k] * (c + 2)
+    me = bpy.data.meshes.new('figure'); me.from_pydata(v, [], f); [me.materials.append(s.card(k)) for k in (body, second, bag or 'red', 'ink')]; me.polygons.foreach_set('material_index', m); me.validate(); kept[key] = me; return me
+def person(s, x, y, high, turn=0.0, kind='stand', go=(0, 0)):
+    """turn: degrees, 0 looks towards -Y. kind 'walk' moves 'go' units a second. live() moves them all."""
+    r = s.r; body, second = r.choice((('white', 'grey'), ('white', 'white'), ('board', 'ink'), ('white', 'ink'), ('grey', 'white'), ('white', 'red'))); saree = kind != 'walk' and r.random() < .42; look = lambda p, **k: figure(s, p, body, second if not (kind == 'walk' and second == 'red') else 'grey', **k)
+    sack = r.choice(('red', 'red', 'ink', 'grey')); poses = [look(p, bag=sack) for p in ('step0', 'step1')] if kind == 'walk' else [look(kind, saree=saree)]; o = s.link('person', poses[0]); h = high * r.uniform(.92, 1.06); o.scale = (h, h, h); s.__dict__.setdefault('people', []).append((o, poses, x, y, h, turn + r.uniform(-9, 9), go, r.random(), kind, 0)); return o
+def live(s, t, beat):
+    """People walk in steps and cheer on the beat, like figures that a hand moves."""
+    for o, poses, x, y, h, turn, go, own, kind, floor in s.people:
+        n = int(t / (beat / 2) + own * 2); k = (t / (beat / 2) + own * 2) % 1; tilt = 0; up = 0
+        if kind == 'walk': o.data = poses[n % 2]; tilt = 2.6 * (1 if n % 2 else -1) * math.sin(k * math.pi); up = .025 * math.sin(k * math.pi)
+        elif kind == 'cheer': q = (t / beat + own * .16) % 1; up = .15 * max(0, math.sin(q * math.pi)) * (.4 + .6 * own); tilt = 4 * math.sin(t / beat * math.pi + own * 6)
+        else: tilt = 1.2 * math.sin(t / beat * math.pi / 2 + own * 6)
+        o.location = (x + go[0] * t, y + go[1] * t, floor + up * h); o.rotation_euler = (0, math.radians(tilt), math.radians(turn))
+def crowd(s, spots, high, turn, kind, go=(0, 0), near=.0, tries=0):
+    """Puts people on the places given as (x0, x1, y0, y1, how many), never two on the same."""
+    r = s.r; have = s.__dict__.setdefault('taken', [])
+    for x0, x1, y0, y1, n in spots:
+        for _ in range(n):
+            for _ in range(40):
+                x, y = r.uniform(x0, x1), r.uniform(y0, y1)
+                if all((x - a) ** 2 + ((y - b) * .8) ** 2 > (near or high * .62) ** 2 for a, b in have): have.append((x, y)); person(s, x, y, high, turn, kind, go); break
+
+def ball(s, mat, q=1.0, flat=1.0, rows=7, n=12, rough=0.0):
+    """A ball of card strips: a round hedge or a balloon."""
+    v = [(0, 0, -q * flat)] + [(q * math.sin(a) * math.cos(b), q * math.sin(a) * math.sin(b), -q * flat * math.cos(a)) for a in (math.pi * i / rows for i in range(1, rows)) for b in (6.2832 * j / n for j in range(n))] + [(0, 0, q * flat)]; v = [tuple(c * (1 + s.r.uniform(-rough, rough)) for c in p) for p in v]; e = len(v) - 1
+    f = [(0, 1 + (j + 1) % n, 1 + j) for j in range(n)] + [(1 + i * n + j, 1 + i * n + (j + 1) % n, 1 + (i + 1) * n + (j + 1) % n, 1 + (i + 1) * n + j) for i in range(rows - 2) for j in range(n)] + [(e, 1 + (rows - 2) * n + j, 1 + (rows - 2) * n + (j + 1) % n) for j in range(n)]
+    me = bpy.data.meshes.new('ball'); me.from_pydata(v, [], f); me.materials.append(s.card(mat)); return me
+def put(s, me, at, scale=1.0, turn=0.0): o = s.link('put', me); o.location = at; o.scale = (scale,) * 3; o.rotation_euler = (0, 0, turn); return o
+
+def palms(s):
+    """The palm avenue inside the campus, seen from a roof: two roads, round hedges between them, cars under a roof at its end."""
+    B = s.box; r = s.r; W0 = 3.1
+    for x in (-.62, .62, -W0 - .7, W0 + .7): B('red', x - .07, -14, 0, x + .07, 27, .17)
+    B('sand', -.55, -14, 0, .55, 27, .10); B('sand', -9, -14, 0, -W0 - .77, 27, .10); B('sand', W0 + .77, -14, 0, 12, 27, .10)
+    for i in range(9): B('white', -11 + i * 2.8, 29, 0, -10.86 + i * 2.8, 29.14, 2.5)                                                             # the roof for the cars
+    B('white', -11.6, 28.6, 2.5, 12.2, 34, 2.66); B('grey', -12, 34, 0, 12.5, 34.3, 2.5); s.cut(.012)
+    hedges = [ball(s, 'leaf2', 1, .92, 7, 12, .035) for _ in range(3)]
+    for i in range(23): y = -12 + i * 1.72; q = .50 + .13 * (i % 3 == 0) - .10 * (i % 4 == 1); put(s, r.choice(hedges), (r.uniform(-.04, .04), y, .10 + q * .72), q, r.uniform(0, 6))
+    for i in range(13):
+        for x in (-W0 - 1.35, W0 + 1.35):
+            y = -11 + i * 3.0 + r.uniform(-.2, .2); s.palm(x, y, r.uniform(4.0, 4.9), .1)
+            for k, c in enumerate(('red', 'white', 'red')): s.stick(x, y, .1 + k * .26, .26, .115 - k * .003, c, .98, 12)
+    for i in range(16): s.tree(r.uniform(6.6, 11), -8 + i * 2.2, r.uniform(3.0, 4.6), 1, .1); s.tree(-r.uniform(6.6, 9), -8 + i * 2.2, r.uniform(2.4, 3.6), 1, .1)
+    side = [(-1.35, 0), (1.35, 0), (1.38, .34), (1.30, .52), (.78, .58), (.42, .95), (-.58, .97), (-1.05, .60), (-1.36, .52)]
+    for i, x in enumerate((-8.4, -5.6, -2.6, .3, 3.2, 6.0, 8.9)):
+        o = s.shape('car', [[(a, -b) for a, b in side]], ('white', 'board', 'ink')[i % 3], 1.05, bevel=.03); o.rotation_euler = (math.pi / 2, 0, math.pi / 2); o.location = (x, 31, .22)
+        for sx in (-.46, .46):
+            w = s.shape('wheels', [oval(-.82, 0, .24, .24), oval(.82, 0, .24, .24)], 'dark', .16); w.rotation_euler = (math.pi / 2, 0, math.pi / 2); w.location = (x + sx, 31, .24)
+        B('ink', x - .42, 29.92, .82, x + .42, 29.98, 1.10)
+    s.cut(.01, 'more'); s.sheet('road', [(-60, -40, 0), (60, -40, 0), (60, 80, 0), (-60, 80, 0)])
+def palms_light(s, k=1.0): s.fill(.022 * k, W); s.lamp('key', (-17, 4, 15), (0, 8, 0), 5200 * k, .10, W, 60); s.lamp('far', (6, 44, 13), (0, 16, 0), 2200 * k, 1.2, C, 70)
+
+def confetti(s, wide=9.0, near=-5.9, far=-1.7, n=1500):
+    """Paper falls from the roof and stays on the ground. rain() moves it."""
+    r = s.r; s.bits = [(r.uniform(-wide / 2, wide / 2), r.uniform(near, far), r.choice((0, r.uniform(1.2, 9))), r.uniform(.8, 1.5), r.uniform(.018, .040), r.uniform(0, 6.3), r.uniform(3, 9)) for _ in range(n)]
+    me = bpy.data.meshes.new('confetti'); me.from_pydata([(0, 0, 0)] * (4 * n), [], [tuple(range(4 * i, 4 * i + 4)) for i in range(n)]); [me.materials.append(s.card(m)) for m in ('white', 'red', 'sign', 'orange')]; me.polygons.foreach_set('material_index', [r.choice((0, 0, 0, 0, 1, 1, 2, 3)) for _ in range(n)]); s.rain = s.link('confetti', me)
+def rain(s, t):
+    co = []
+    for x, y, z, v, q, a, w in s.bits:
+        h = z - v * t; down = h <= .02; h = max(.012, h); a2 = a + (0 if down else w * t); c, d = math.cos(a2) * q, math.sin(a2) * q; e = 0 if down else math.cos(a + w * t * .8) * q; x += 0 if down else .10 * math.sin(a + t * 2.4)
+        co += [x - c, y - d, h - e, x + d, y - c, h + e * .4, x + c, y + d, h + e, x - d, y + c, h - e * .4]
+    me = s.rain.data; me.vertices.foreach_set('co', co); me.update()
+
+def launch(s):
+    """The day the banner fell open: everyone stands under it, paper falls and balloons go up."""
+    block(s, 1.0); r = s.r; n = 27
+    for i in range(n): x = -4.05 + i * 8.1 / (n - 1); person(s, x, -2.75 - .55 * (abs(x) / 4) ** 2 + r.uniform(-.05, .05), .60, -x * 5, 'hold' if i in (12, 14) else 'stand' if i == 13 else r.choice(('cheer', 'clap', 'stand', 'cheer')))
+    for i in range(15): person(s, -3.5 + i * .5 + r.uniform(-.06, .06), -2.32 - .3 * (abs(-3.5 + i * .5) / 4) ** 2, .64, 0, r.choice(('cheer', 'clap')))
+    s.box('board', -.44, -2.95, .22, .44, -2.93, .50); s.cut(.004, 'board'); say(s, 'CMR HACKFEST 4.0', .085, (0, -2.955, .33), 'red')
+    s.balloons = []
+    for bx, by in ((-3.1, -2.0), (3.0, -2.1)):
+        for i in range(8): m = ('red', 'white', 'sign', 'white')[i % 4]; a, q = i * 2.4, .10 + .075 * (i % 3); s.balloons.append((put(s, ball(s, m, .155, 1.16, 10, 16), (0, 0, 0)), bx + q * math.cos(a), by + q * math.sin(a) * .7, 1.35 + (i // 3) * .20, r.random()))
+    confetti(s)
+def lift(s, t):
+    for o, x, y, z, own in s.balloons: k = t + .25; o.location = (x + .06 * math.sin(t * 1.7 + own * 6), y, z + .34 * k + .10 * k * k + .03 * math.sin(t * 3 + own * 6)); o.rotation_euler = (.1 * math.sin(t * 2 + own * 6), .12 * math.cos(t * 1.6 + own * 5), own * 6)

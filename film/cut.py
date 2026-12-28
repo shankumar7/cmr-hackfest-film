@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Makes the film from the drawn pictures: real clips, photographs, titles, colour, grain and music.
+"""Makes the film from the drawn pictures: titles, colour, grain and music.
 
-    python3 cut.py PICTURES SONG CLIPS PHOTOS OUT.mp4 [--wide 1920] [--from SECONDS] [--to SECONDS] [--still SECONDS,...]
+    python3 cut.py PICTURES SONG OUT.mp4 [--wide 1920] [--from SECONDS] [--to SECONDS] [--still SECONDS,...]
 
-PICTURES holds what the workflow "Draw" leaves (SHOT_FRAME.jpg). CLIPS holds gate.mp4, drone.mp4 and campus.mp4, PHOTOS holds 1.jpg, 2.jpg and 3.jpg;
-neither these nor the song are part of this repository. Needs numpy, opencv-python-headless, pillow and ffmpeg.
+PICTURES holds what the workflow "Draw" leaves (SHOT_FRAME.jpg). The song is not part of this repository. Needs numpy, opencv-python-headless,
+pillow and ffmpeg.
 """
 import argparse, math, os, subprocess, tempfile
 from concurrent.futures import ProcessPoolExecutor
@@ -14,7 +14,6 @@ from PIL import Image, ImageDraw, ImageFont
 from shots import SHOTS, MUSIC, BAR, BEAT, RATE, LAST, FILM, S
 from look import grade, RED
 HERE = Path(__file__).resolve().parent; WIDE = int(os.environ.get('FILM_WIDE', 1920)); HIGH = WIDE * 9 // 16
-FRAMES = [(-5.6, 2.75, 3.6, 2.7), (0, 2.75, 4.6, 3.45), (5.6, 2.75, 3.6, 2.7)]   # as PHOTOS in places.py
 norm = lambda v: v / np.linalg.norm(v)
 
 # Titles stand in the space of the model, so that the camera passes them. Shot, from and until (bars after the start of the shot), small line, large line,
@@ -30,9 +29,9 @@ TITLES = [
     ('old', .5, 2.5, 'THE LAST EDITION', 'HACKFEST 3.0', .66, .30, 12, .070, -10, 0, 0),
     ('break', 2.3, 4.0, 'NOW IT IS TIME FOR', 'SOMETHING NEW', .60, .22, 11, .066, -10, 0, 0),
     ('rise', 1.4, 3, 'CMR COLLEGE OF ENGINEERING & TECHNOLOGY', 'HACKFEST 4.0', .045, .20, 9, .078, 5, 0, 1),
-    ('gallery', .3, 3, 'CMR HACKFEST 4.0', 'THE BANNER LAUNCH', .33, .945, 8, .054, 0, 0, 0),
+    ('arrive', .1, 2, 'TO EVERY TEAM, FROM EVERY STATE', 'WELCOME', .055, .25, 14, .098, 8, 0, 2),
     ('low', .1, 2, 'BUILD. INNOVATE. COLLABORATE.', 'MAKE AN IMPACT', .58, .17, 11, .062, -8, 0, 4),
-    ('hall', 1.5, 5, 'CMR AUDITORIUM', 'YOUR SEAT IS READY', .285, .90, 7, .074, 0, 0, 0),
+    ('hall', 1.1, 3, 'CMR AUDITORIUM', 'YOUR SEAT IS READY', .285, .90, 7, .074, 0, 0, 0),
 ]
 CAP = .73   # Height of a capital as a share of the font size
 FONT = lambda size, kept={}: kept.setdefault(size, ImageFont.truetype(str(HERE / 'art/stencil.ttf'), size))
@@ -97,18 +96,11 @@ def ending(p, t):
     return paint(p, np.asarray(im, np.float32) / 255, np.float32([176, 172, 168]), .8 * S(1.6, 2.4, q))
 
 STATE = {}
-def frame(n, pictures, clips, photos):
+def frame(n, pictures):
     name = next(x for x, (a, b, _) in SHOTS.items() if a <= n < b); a, b, shot = SHOTS[name]; k = n - a; t = k / RATE; f = WIDE / 1920
-    if not shot: p = cv2.imread(str(clips / name / f'{k + 1:04}.jpg')).astype(np.float32); p = cv2.resize(p, (WIDE, HIGH), interpolation=cv2.INTER_LANCZOS4)
-    else:
-        have = STATE.setdefault(name, sorted(int(q.stem[len(name) + 1:]) for q in pictures.glob(name + '_[0-9]*.jpg'))); near = min(have, key=lambda h: abs(h - k)); p = cv2.imread(str(pictures / f'{name}_{near:04}.jpg')).astype(np.float32); p = cv2.resize(p, (WIDE, HIGH), interpolation=cv2.INTER_LANCZOS4); t0 = near / RATE
-        if name == 'gallery':
-            for i, (x, z, w, h) in enumerate(FRAMES):   # The photographs take the light that falls on the white card in the frame.
-                im = STATE.setdefault(('photo', i), cv2.imread(str(photos / f'{i + 1}.jpg'))).astype(np.float32); H, W = im.shape[:2]; r = w / h; cw, ch = (W, W / r) if W / H < r else (H * r, H); here = np.float32([[W / 2 - cw / 2, H / 2 - ch / 2], [W / 2 + cw / 2, H / 2 - ch / 2], [W / 2 + cw / 2, H / 2 + ch / 2], [W / 2 - cw / 2, H / 2 + ch / 2]])
-                m = .06; there = project(shot.camera(t0), [(x + sx * (w / 2 - m), .03, z + sz * (h / 2 - m)) for sx, sz in ((-1, 1), (1, 1), (1, -1), (-1, -1))]); M = cv2.getPerspectiveTransform(here, there); q = cv2.warpPerspective(im, M, (WIDE, HIGH), flags=cv2.INTER_AREA); mask = cv2.warpPerspective(np.ones((H, W), np.float32), M, (WIDE, HIGH))[..., None]; p = p * (1 - mask) + mask * q * (p / 205)
-    if not shot: p = np.clip((p - 128) * .92 + 112, 0, 255); l = p @ np.float32([.114, .587, .299]); p = l[..., None] + (p - l[..., None]) * np.where((p[..., 2] - np.maximum(p[..., 0], p[..., 1]) > 45)[..., None], .8, 0)
+    have = STATE.setdefault(name, sorted(int(q.stem[len(name) + 1:]) for q in pictures.glob(name + '_[0-9]*.jpg'))); near = min(have, key=lambda h: abs(h - k)); p = cv2.imread(str(pictures / f'{name}_{near:04}.jpg')).astype(np.float32); p = cv2.resize(p, (WIDE, HIGH), interpolation=cv2.INTER_LANCZOS4)
     p = np.clip(p + .40 * (p - cv2.GaussianBlur(p, (0, 0), 1.3 * f)), 0, 255); p = grade(p, n)
-    if shot: p = titles(p, name, t, shot.camera, shot.T)
+    p = titles(p, name, t, shot.camera, shot.T)
     if name == 'end': p = ending(p, t)
     # The camera breathes, and feels the beat while the drums play.
     time = n / RATE; since = time % BEAT; loud = 20 * BAR - .02 <= time < 35 * BAR or 42 * BAR - .02 <= time < 65 * BAR; first = name in ('unroll', 'rise'); down = (time + .01) % (2 * BEAT) < BEAT
@@ -120,9 +112,9 @@ def frame(n, pictures, clips, photos):
 
 COLOUR = ['-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709']
 def block(job):
-    first, last, pictures, clips, photos, out = job; cv2.setNumThreads(1)
+    first, last, pictures, out = job; cv2.setNumThreads(1)
     w = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', f'{WIDE}x{HIGH}', '-r', str(RATE), '-i', '-', '-vf', 'scale=out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+full_chroma_int', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '8', '-pix_fmt', 'yuv420p', *COLOUR, str(out)], stdin=subprocess.PIPE)
-    for n in range(first, last): w.stdin.write(frame(n, pictures, clips, photos).tobytes())
+    for n in range(first, last): w.stdin.write(frame(n, pictures).tobytes())
     w.stdin.close(); assert w.wait() == 0; return out
 
 def music(song, out):
@@ -138,18 +130,16 @@ def music(song, out):
 
 def main():
     o = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    for n in ('pictures', 'song', 'clips', 'photos', 'out'): o.add_argument(n, type=Path)
+    for n in ('pictures', 'song', 'out'): o.add_argument(n, type=Path)
     o.add_argument('--from', dest='first', type=float, default=0); o.add_argument('--to', dest='last', type=float, default=FILM); o.add_argument('--still'); o.add_argument('--quality', default='17'); o.add_argument('--jobs', type=int, default=4); c = o.parse_args()
     with tempfile.TemporaryDirectory(dir=c.out.resolve().parent) as d:
         d = Path(d)
-        for n, (a, b, s) in SHOTS.items():
-            if not s: (d / n).mkdir(); subprocess.run(['ffmpeg', '-v', 'error', '-i', str(c.clips / f'{n}.mp4'), '-vf', f'fps={RATE},tpad=stop_mode=clone:stop_duration=2', '-frames:v', str(b - a), '-q:v', '1', str(d / n / '%04d.jpg')], check=True)
         if c.still:
             c.out.mkdir(exist_ok=True); times = [float(x) for x in c.still.split(',')]
             with ProcessPoolExecutor(c.jobs) as pool:
-                for t, p in zip(times, pool.map(frame, [int(t * RATE) for t in times], *([v] * len(times) for v in (c.pictures, d, c.photos)))): cv2.imwrite(str(c.out / f'{t:06.2f}.jpg'), p, [cv2.IMWRITE_JPEG_QUALITY, 94])
+                for t, p in zip(times, pool.map(frame, [int(t * RATE) for t in times], [c.pictures] * len(times))): cv2.imwrite(str(c.out / f'{t:06.2f}.jpg'), p, [cv2.IMWRITE_JPEG_QUALITY, 94])
             return
-        a, b = int(c.first * RATE), round(c.last * RATE); step = 40; jobs = [(i, min(b, i + step), c.pictures, d, c.photos, d / f'{i:05}.mp4') for i in range(a, b, step)]
+        a, b = int(c.first * RATE), round(c.last * RATE); step = 40; jobs = [(i, min(b, i + step), c.pictures, d / f'{i:05}.mp4') for i in range(a, b, step)]
         with ProcessPoolExecutor(c.jobs) as pool: parts = list(pool.map(block, jobs))
         (d / 'list').write_text(''.join(f"file '{p}'\n" for p in parts)); music(c.song, d / 'music.wav'); long = (b - a) / RATE
         subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', str(d / 'list'), '-ss', str(a / RATE), '-i', str(d / 'music.wav'), '-map', '0:v', '-map', '1:a', '-t', f'{long:.4f}', '-c:v', 'libx264', '-preset', 'medium', '-crf', c.quality, '-pix_fmt', 'yuv420p', '-profile:v', 'high', *COLOUR, '-c:a', 'aac', '-b:a', '256k', '-movflags', '+faststart', str(c.out)], check=True)
