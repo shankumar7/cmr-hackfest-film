@@ -40,9 +40,6 @@ TITLES = [
     ('principal', .3, 2.25, '@', '@', .055, .27, 7, .068, 4, 0, 0),
     ('team', .25, 2.5, '@', '@', .05, .14, 8, .050, 3, 0, 0),
     ('team', .55, 2.5, '@2', '@', .53, .14, 8, .050, -3, 0, 0),
-    ('life', .35, 2, 'UGC AUTONOMOUS', 'NAAC A+ GRADE', .065, .86, 8, .074, 0, 0, 0),
-    ('life', 4.08, 5, '75+ WITH A PH.D.', '320+ FACULTY', .065, .86, 8, .074, 0, 0, 0),
-    ('life', 6.08, 7, 'A FLEET OF', '60+ COLLEGE BUSES', .065, .86, 8, .074, 0, 0, 0),
     ('hall', .4, 2, 'CENTRAL AUDITORIUM', 'YOUR SEAT IS READY', .285, .90, 7, .074, 0, 0, 0),
 ]
 CAP = .73   # Height of a capital as a share of the font size
