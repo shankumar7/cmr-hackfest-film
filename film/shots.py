@@ -244,7 +244,7 @@ def assemble(s, t):
 ORDER = [('table', 2, Table), ('arch', 3, Arch), ('palms', 2, Palms), ('arrive', 1.5, Arrive), ('medal', 1.5, Medal), ('block', 2, Block),
          ('unroll', 2, Unroll), ('launch', 2, Launch), ('themes', 4, Themes),
          ('vine', 1.5, Vine), ('honour', 1.5, Honour), ('group', 2, Group), ('break', 3, Break),
-         ('rise', 3, Rise), ('night', 6, Night), ('principal', 2.25, Principal), ('convener', 2.25, Convener), ('team', 2.5, Team), 
+         ('rise', 3, Rise), ('principal', 2.25, Principal), ('convener', 2.25, Convener), ('team', 2.5, Team), ('night', 6, Night), 
          ('court', 2, Court), ('second', 2, Second), ('cafe', 1.5, Cafe), ('buses', 1.5, Buses), ('avenue', 1.5, Avenue), ('whole', 2.5, Whole), ('hall', 2, Hall), ('stage', None, Stage), ('end', None, End)]
 CHORD = at_bar(59); UNTIL = dict(stage=CHORD - HIT, end=FILM)   # The welcome comes with the last chord of the song and closes the film
 SHOTS, at = {}, 0.0
