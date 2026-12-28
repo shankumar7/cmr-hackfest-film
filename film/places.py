@@ -103,7 +103,7 @@ def front_light(s, k=1.0):
     s.fill(.02 * k, W); s.lamp('key', (-19, -13, 9), (0, -1, 2), 1200 * k, .4, W, 40); s.lamp('tower', (0, -3.3, .3), (0, -.9, 3.4), 35 * k, .3, W, 60); s.lamp('rim', (18, 14, 12), (0, 2, 3), 1500 * k, 1.5, C, 70)
 
 def block(s, share=1.0):
-    """Block 17 between its yellow neighbours, with the banner of the Hackfest hanging from the roof. share: how much of it has rolled down."""
+    """Block 4 between its yellow neighbours, with the banner of the Hackfest hanging from the roof. share: how much of it has rolled down."""
     B = s.box; s.light_card('warm', (.95, .97, 1), 2.6); s.print('banner', 'banner.jpg'); floors = 6; half = 5.2; r = s.r
     B('cream', -half, 1.3, 0, half, 6, floors + .5)
     for f in range(1, floors + 1):
@@ -125,7 +125,7 @@ def block(s, share=1.0):
             for f in range(6):
                 q = sorted((w - sx * .10, w + sx * .05)); B('white', q[0], y - .62, f + .22, q[1], y + .62, f + .92); q = sorted((w - sx * .13, w)); B('warm' if r.random() < .45 else 'dark', q[0], y - .52, f + .30, q[1], y + .52, f + .84)
         for f in range(1, 7): q = sorted((w - sx * .16, w)); B('white' if sx > 0 else 'ochre', q[0], -13, f - .03, q[1], 1.5, f + .05)
-    s.cut(.010); s.text('BLOCK-17', 'Libre.ttf', .20, (0, -.075, 1.08), 'gold', .02, 1.1)
+    s.cut(.010); s.text('BLOCK-4', 'Libre.ttf', .20, (0, -.075, 1.08), 'gold', .02, 1.1)
     s.sheet('road', [(-30, -30, 0), (30, -30, 0), (30, 6, 0), (-30, 6, 0)])
     for i, words in enumerate(THEMES): f = 6 - i // 2; x = (-3.0, 3.0)[i % 2]; say(s, words, .28, (x, -.012, f + (.10 if f < 6 else .14)), 'red' if i in (4, 8) else 'ink')
     # The cloth: hangs from the roof and still moves a little.

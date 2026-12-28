@@ -78,7 +78,7 @@ class Air(Front):
     def light(self, s, t): self.p.front_light(s, 1); a = t * .5; s.lamp('key', (-19 + a, -13, 9), (0, -1, 2), 1200, .4, (.97, .98, 1), 40)
 
 class Block(Shot):
-    """Block 17 in the dark with the banner still rolled up. A lamp climbs the wall while the music rises."""
+    """Block 4 in the dark with the banner still rolled up. A lamp climbs the wall while the music rises."""
     printed = ('cream', 'road'); share = .03; exposure = .1
     def build(self, p): s = p.Set(self.plan, self.plan_at, self.printed); p.block(s, self.share); self.p = p; return s
     def camera(self, t): k = S(-.5, self.T + .5, t); return mix((2.4, -7.6, .7), (1.7, -9.0, .8), k), mix((.6, 0, 2.2), (.1, 0, 4.9), k), 60, 7 - 3 * k, mix((0, 0, 2), (0, 0, 6), k), .10
