@@ -29,7 +29,7 @@ TITLES = [
     ('old', .5, 2.5, 'THE LAST EDITION', 'HACKFEST 3.0', .66, .30, 12, .070, -10, 0, 0),
     ('break', 2.3, 4.0, 'NOW IT IS TIME FOR', 'SOMETHING NEW', .60, .22, 11, .066, -10, 0, 0),
     ('rise', 1.4, 3, 'CMR COLLEGE OF ENGINEERING & TECHNOLOGY', 'HACKFEST 4.0', .045, .20, 9, .078, 5, 0, 1),
-    ('arrive', .1, 2, 'TO EVERY TEAM, FROM EVERY STATE', 'WELCOME', .055, .25, 14, .098, 8, 0, 2),
+    ('arrive', .1, 2, 'TO 191 TEAMS FROM 21 STATES', 'WELCOME', .055, .19, 14, .080, 6, 0, 1),
     ('low', .1, 2, 'BUILD. INNOVATE. COLLABORATE.', 'MAKE AN IMPACT', .58, .17, 11, .062, -8, 0, 4),
     ('hall', 1.1, 3, 'CMR AUDITORIUM', 'YOUR SEAT IS READY', .285, .90, 7, .074, 0, 0, 0),
 ]
@@ -92,7 +92,8 @@ def ending(p, t):
     if w > 0: d.line([x, (408 - 190 * w) * k, x, (408 + 56 * w) * k], 235, max(1, int(2 * k)))
     line('8 & 9 JANUARY 2027', 58, 486, 1.0, .5); m = np.asarray(im, np.float32) / 255; flash = math.exp(-q * 4); p = paint(p, m, RED + np.float32([190, 200, 41]) * flash)
     s = cv2.GaussianBlur(cv2.resize(m, (WIDE // 4, HIGH // 4)), (0, 0), 9 * k); p = p + cv2.resize(s, (WIDE, HIGH))[..., None] * RED * (.10 + .55 * flash)
-    im = Image.new('L', (WIDE, HIGH), 0); ImageDraw.Draw(im).text((WIDE / 2, HIGH - 26 * k), 'Music: “My Life Is Going On”, Cecilia Krull, remix by Claudinho Brasil', font=ImageFont.truetype(str(HERE / 'art/Poppins-SemiBold.ttf'), int(18 * k)), fill=255, anchor='ms')
+    p = p * (1 - .85 * S(1.2, 2.2, q) * np.clip((np.arange(HIGH) - (HIGH - 105 * k)) / (70 * k), 0, 1)).astype(np.float32)[:, None, None]
+    im = Image.new('L', (WIDE, HIGH), 0); ImageDraw.Draw(im).text((WIDE / 2, HIGH - 26 * k), 'Music: “My Life Is Going On”, Cecilia Krull, remix by Claudinho Brasil', font=ImageFont.truetype(str(HERE / 'art/Poppins-SemiBold.ttf'), int(20 * k)), fill=255, anchor='ms')
     return paint(p, np.asarray(im, np.float32) / 255, np.float32([176, 172, 168]), .8 * S(1.6, 2.4, q))
 
 STATE = {}

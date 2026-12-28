@@ -38,7 +38,7 @@ class Avenue(Arch):
     def light(self, s, t): self.p.arch_light(s, 1); s.lamp('key', (-13, -10, 10), (1, 0, 2.8), 0); s.lamp('far', (0, 66, 14), (0, 20, 0), 9000, .8, (.92, .96, 1), 60); s.lamp('side', (-24, 12 + t * 3.2, 9), (4, 20 + t * 3.2, 0), 5200, .3, (.97, .98, 1), 60); self.p.live(s, t, BEAT)
 class Gate(Arch):
     """Over the entrance, as from a drone: the avenue opens behind it."""
-    people = [(-4.4, -1.2, -3, 20, 12), (1.2, 4.4, -3, 20, 12)]; exposure = -.15
+    people = [(-4.4, -1.2, -3, 20, 12), (1.2, 4.4, -3, 20, 12)]; exposure = -.4
     def camera(self, t): k = S(-.8, self.T + .8, t); return mix((-1.2, -10.5, 6.2), (.4, -6.2, 8.8), k), mix((-.2, 7, 1.0), (.1, 12, 0), k), 58, -2 + 2 * k, (0, 2, 2), .09
     def light(self, s, t): self.p.arch_light(s, 1); s.lamp('side', (-24, 14, 13), (2, 16, 0), 5200, .4, (.97, .98, 1), 60); self.p.live(s, t, BEAT)
 
@@ -160,7 +160,7 @@ class Stage(Hall):
 
 class End(Front):
     """The whole college, straight on, on the last chord. Everything is lit."""
-    exposure = -.4
+    exposure = -.6
     def build(self, p): s = Front.build(self, p); p.crowd(s, [(-8.5, 8.5, -17.2, -12.0, 64)], .60, 0, 'cheer', near=.42); return s
     def camera(self, t): k = 1 - (1 - min(1, t / self.T)) ** 2; return mix((0, -26, 1.6), (0, -31, 1.7), k), (0, 0, mix(4.2, 4.75, k)), 43, 0, (0, -3, 3), .12
     def light(self, s, t): k = .04 + .96 * S(2 * BEAT - .05, 2 * BEAT + .1, t); self.p.front_light(s, k); self.windows(s, k); assemble(s, 9); s.lamp('people', (5, -29, 7), (0, -14.5, .3), 900 * k, .4, (.98, .98, 1), 50); self.p.live(s, t, BEAT)
