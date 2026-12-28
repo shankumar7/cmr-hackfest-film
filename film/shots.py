@@ -196,7 +196,7 @@ class Second(Tour):
     def light(self, s, t): self.q.sun(s, 1, (-13, -15, 13), (0, -1, 2), 3400, ((12, -10, 6), (0, -2, 1.5), 500)); self.p.live(s, t, BEAT)
 class Cafe(Tour):
     place = 'cafeteria'; exposure = -.9
-    def camera(self, t): k = t / self.T; return mix((-6.6, -8.2, 1.35), (-1.6, -7.4, 1.75), k), mix((-1.2, 0, 2.1), (-.4, 0, 2.05), k), 56, 2 - 3 * k, (-1, -.8, 1.5), .06
+    def camera(self, t): k = t / self.T; return mix((-6.6, -8.2, 1.35), (-2.4, -8.3, 1.7), k), mix((-1.2, 0, 2.1), (-.7, 0, 2.45), k), 58, 2 - 3 * k, (-1, -.8, 1.5), .06
     def light(self, s, t): self.q.sun(s, 1, (-9, -12, 9), (0, 0, 1.2), 1700, ((9, -6, 4), (0, 1, 1), 260)); s.lamp('in', (0, .6, 3.3), (0, .6, 0), 260, 5, W, 170); self.p.live(s, t, BEAT)
 class Buses(Tour):
     place = 'buses'; exposure = -1.05; plan = 14.0
