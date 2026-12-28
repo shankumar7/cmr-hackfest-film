@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       shots:
-        description: Names of shots with spaces between them; empty for all of them
+        description: Names of shots with spaces between them, or parts of them like night=8:62; empty for all of them
         default: ""
       wide:
         description: Width of the pictures
@@ -31,7 +31,7 @@ jobs:
   draw:
     needs: share
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 350
     strategy:
       fail-fast: false
       max-parallel: 20
