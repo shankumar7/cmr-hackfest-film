@@ -166,14 +166,14 @@ class Vine(Hall):
     def light(self, s, t): self.p.stage_light(s, 1, 1, 1); s.lamp('near', (1.6, 1.6, 3.6), (3.75, -2.1, 1.3), 260, .2, (.98, .98, 1), 60, 'SPOT'); self.p.live(s, t, BEAT)
 class Honour(Vine):
     """The guests are honoured on the stage."""
-    past = 'honour'; exposure = -.25
+    past = 'honour'; exposure = -.5
     def camera(self, t): k = t / self.T; return mix((3.0, 1.0, 1.75), (.6, .2, 1.85), k), mix((.3, -6.3, 2.05), (-.45, -6.2, 2.05), k), mix(56, 50, k), -2 + 2 * k, (-.6, -6.0, 2.0), .05
     def light(self, s, t): self.p.stage_light(s, 1, 1, 1); s.lamp('near', (2.5, .5, 5.0), (-.6, -6.1, 1.9), 300, .2, (.98, .98, 1), 50, 'SPOT'); self.p.live(s, t, BEAT)
 class Group(Vine):
     """The picture of all together; the light of a camera flashes."""
-    past = 'group'; exposure = -.35
+    past = 'group'; exposure = -.7
     def camera(self, t): k = t / self.T; return mix((-1.4, 7.6, 3.3), (0, 5.0, 3.0), k), mix((-.3, -7, 2.35), (0, -7, 2.45), k), 56, -1 + k, (0, -5, 1.8), .05
-    def light(self, s, t): f = sum(math.exp(-(t - a) * 9) for a in (BAR, BAR + 2 * BEAT) if t >= a); self.p.stage_light(s, 1, 1, 1); s.lamp('near', (0, 3.5, 4.4), (0, -5.5, 1.6), 260 + 2600 * f, .25, (.98, .98, 1), 80); self.p.live(s, t, BEAT)
+    def light(self, s, t): f = sum(math.exp(-(t - a) * 9) for a in (BAR, BAR + 2 * BEAT) if t >= a); self.p.stage_light(s, 1, 1, 1); s.lamp('near', (0, 3.5, 4.4), (0, -5.5, 1.6), 200 + 2000 * f, .25, (.98, .98, 1), 80); self.p.live(s, t, BEAT)
 
 class Convener(Shot):
     """A card with the photograph of the convener comes up before a red round."""

@@ -262,7 +262,7 @@ def platform(s, half, past=None):
     B('white', -.22, 2.1, 4.30, .22, 2.6, 4.52); B('white', -.02, 2.33, 4.5, .02, 2.37, 6.3); B('ink', 7.4, -2.2, 4.0, 8.0, -1.7, 5.2)
     s.words = []; turn = (math.pi / 2, 0, math.pi)
     if past: s.mats['screen'].node_tree.nodes['Principled BSDF'].inputs['Emission Color'].default_value = (.055, .058, .068, 1); s.mats['screen'].node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (.07, .075, .085, 1); s.light_card('pale', (.85, .87, .90), 0)
-    slide = [('CMR COLLEGE OF ENGINEERING & TECHNOLOGY', .27, 0, 5.18, 'pale'), ('CMR', .62, 0, 3.98, 'pale'), ('HACKFEST 3.0', 1.02, 0, 2.98, 'letters'), ('36 HOURS', .46, 2.35, 4.52, 'pale'), ('NATIONAL LEVEL HACKATHON', .17, 2.35, 4.26, 'pale')] if past else [('WELCOME TO', .56, 0, 4.72, 'letters'), ('CMR HACKFEST 4.0', 1.02, 0, 3.56, 'letters'), ('8 & 9 JANUARY 2027', .52, 0, 2.62, 'letters')]
+    slide = [('CMR COLLEGE OF ENGINEERING & TECHNOLOGY', .27, 0, 5.18, 'pale'), ('CMR', .62, 0, 3.98 if past == 'vine' else 4.42, 'pale'), ('HACKFEST 3.0', 1.02, 0, 2.98 if past == 'vine' else 3.52, 'letters'), ('36 HOURS', .46, 2.35, 4.52, 'pale'), ('NATIONAL LEVEL HACKATHON', .17, 2.35, 4.26, 'pale')] if past else [('WELCOME TO', .56, 0, 4.72, 'letters'), ('CMR HACKFEST 4.0', 1.02, 0, 3.56, 'letters'), ('8 & 9 JANUARY 2027', .52, 0, 2.62, 'letters')]
     for words, size, x, z, mat in slide: s.words.append(s.text(words, 'stencil.ttf', size, (x, K + .13, z), mat, .006, 1.06, turn=turn, bevel=0))
     r2 = __import__('random').Random(8)
     for k, row in enumerate(s.rows):
@@ -270,6 +270,7 @@ def platform(s, half, past=None):
             if r2.random() < (.60 if not past else .10) and not (k in (13, 14, 15) and abs(o.location.x) < 1.0) and not (past and k < 3):
                 body = r2.choice(('white', 'white', 'board', 'grey', 'red')); h = 1.62 * r2.uniform(.94, 1.05); p = s.link('sitting', figure(s, 'sit', body, body)); p.scale = (h * 1.12, h, h); p.location = (o.location.x, o.location.y - .10, o.location.z - .30); p.rotation_euler = (0, math.radians(r2.uniform(-4, 4)), math.radians(r2.uniform(-12, 12)))
     def on(x, y, high, turn, kind, z=H): person(s, x, y, high, turn, kind, sarees=0 if past == 'honour' else .3); s.people[-1] = (*s.people[-1][:9], z)
+    s.mixed = past in ('honour', 'group')
     if past: memory(s, past, on, F, K, H)
     else: on(5.9, -5.0, 1.70, 180, 'cheer')
     s.cut(.008, 'stage')
@@ -384,7 +385,7 @@ def figure(s, pose, body='white', second='grey', saree=False, bag=None):
     me = bpy.data.meshes.new('figure'); me.from_pydata(v, [], f); [me.materials.append(s.card(k)) for k in (body, second, bag or 'red', 'ink')]; me.polygons.foreach_set('material_index', m); me.validate(); kept[key] = me; return me
 def person(s, x, y, high, turn=0.0, kind='stand', go=(0, 0), sarees=.42):
     """turn: degrees, 0 looks towards -Y. kind 'walk' moves 'go' units a second. live() moves them all."""
-    r = s.r; body, second = r.choice((('white', 'grey'), ('white', 'white'), ('board', 'ink'), ('white', 'ink'), ('grey', 'white'), ('white', 'red'))); saree = kind != 'walk' and r.random() < sarees; look = lambda p, **k: figure(s, p, body, second if not (kind == 'walk' and second == 'red') else 'grey', **k)
+    r = s.r; body, second = r.choice((('grey', 'ink'), ('white', 'ink'), ('ink', 'grey'), ('board', 'ink'), ('grey', 'white'), ('white', 'red')) if s.__dict__.get('mixed') else (('white', 'grey'), ('white', 'white'), ('board', 'ink'), ('white', 'ink'), ('grey', 'white'), ('white', 'red'))); saree = kind != 'walk' and r.random() < sarees; look = lambda p, **k: figure(s, p, body, second if not (kind == 'walk' and second == 'red') else 'grey', **k)
     sack = r.choice(('red', 'red', 'ink', 'grey')); poses = [look(p, bag=sack) for p in ('step0', 'step1')] if kind == 'walk' else [look(kind, saree=saree)]; o = s.link('person', poses[0]); h = high * r.uniform(.92, 1.06); o.scale = (h, h, h); s.__dict__.setdefault('people', []).append((o, poses, x, y, h, turn + r.uniform(-9, 9), go, r.random(), kind, 0)); return o
 def live(s, t, beat):
     """People walk in steps and cheer on the beat, like figures that a hand moves."""
