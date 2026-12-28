@@ -1,1 +1,21 @@
-# cmr-hackfest-film
+# CMR Hackfest 4.0: the welcome film
+
+A two-minute film that welcomes the participants of CMR Hackfest 4.0 (8 & 9 January 2027) at CMR College of Engineering & Technology, Hyderabad. The campus is a paper model, built and lit in Blender.
+
+| File | What it is |
+|---|---|
+| `film/paper.py` | Card, trees, lamps and camera: what every set is built with |
+| `film/places.py` | The sets: entrance, avenue, college front, Block 17, auditorium, the signs of Hackfest 3.0 and 4.0 |
+| `film/shots.py` | The shots: camera, light and movement, timed to the bars of the music |
+| `film/plan.py` | Draws the plans that are printed on the card |
+| `film/look.py`, `film/cut.py` | Colour, titles, and the finished film |
+| `film/parts.py`, `.github/workflows/draw.yml` | Share the drawing between machines (Actions, Draw, Run workflow) |
+
+One picture, drawn on your own computer: `pip install bpy==5.3.1`, then `cd film && python shots.py rise 60:61 1280 24 out`.
+
+The music, the photographs and the video clips of the film are **not** in this repository.
+
+## Rights
+
+- The names, logos, emblem and banner in `film/art` belong to CMR College of Engineering & Technology / CMR Group of Institutions and are here only for this film.
+- Fonts: Poppins, Libre Baskerville and Big Shoulders Stencil, all under the SIL Open Font License 1.1 (texts beside them in `film/art`).

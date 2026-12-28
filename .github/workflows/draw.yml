@@ -1,0 +1,68 @@
+# Draws the pictures of the film. Started by hand only.
+name: Draw
+on:
+  workflow_dispatch:
+    inputs:
+      shots:
+        description: Names of shots with spaces between them; empty for all of them
+        default: ""
+      wide:
+        description: Width of the pictures
+        default: "1600"
+      samples:
+        default: "20"
+      step:
+        description: Draw every n-th picture only
+        default: "1"
+permissions: {}
+jobs:
+  share:
+    runs-on: ubuntu-latest
+    outputs:
+      parts: ${{ steps.n.outputs.parts }}
+    steps:
+      - id: n
+        env:
+          SHOTS: ${{ inputs.shots }}
+          STEP: ${{ inputs.step }}
+        run: |
+          count=60; [ "$STEP" -gt 1 ] && count=20; [ -n "$SHOTS" ] && count=20
+          echo "parts=$(python3 -c "print(list(range($count)))")" >> "$GITHUB_OUTPUT"
+  draw:
+    needs: share
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        part: ${{ fromJSON(needs.share.outputs.parts) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: |
+          sudo apt-get update -q && sudo apt-get install -y -q libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libxkbcommon0 libsm6 > /dev/null
+          pip install --quiet bpy==5.3.1 numpy
+      - name: Draw
+        env:
+          SHOTS: ${{ inputs.shots }}
+          WIDE: ${{ inputs.wide }}
+          SAMPLES: ${{ inputs.samples }}
+          STEP: ${{ inputs.step }}
+          PART: ${{ matrix.part }}
+          PARTS: ${{ strategy.job-total }}
+        run: |
+          cd film && mkdir -p out
+          # shellcheck disable=SC2086
+          python parts.py "$PART" "$PARTS" $SHOTS "step=$STEP" > parts.txt && cat parts.txt
+          while read -r shot frames; do SECONDS=0; python shots.py "$shot" "$frames" "$WIDE" "$SAMPLES" out > log.txt 2>&1 || { tail -30 log.txt; exit 1; }; echo "$shot $frames took $SECONDS s"; done < parts.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: film-${{ matrix.part }}
+          path: film/out
+          retention-days: 5
