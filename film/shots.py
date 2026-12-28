@@ -177,11 +177,14 @@ class Group(Vine):
 
 class Convener(Shot):
     """A card with the photograph of the convener comes up before a red round."""
-    printed = ('floor',); exposure = -.1; CARD = (-1.12, 1.55, 1.52)
-    def build(self, p): s = p.Set(self.plan, self.plan_at, self.printed); p.tribute(s); self.p = p; return s
+    printed = ('floor',); exposure = -.1; CARD = (-1.12, 1.55, 1.52); side = 1; crop = (150, 285, 510, 479); unit = 3.72 / 360; warm = 230; behind = (-1.98, 2.92)
+    def build(self, p): s = p.Set(self.plan, self.plan_at, self.printed); c = self.crop; p.tribute(s, self.behind, ((c[2] - c[0]) * self.unit, (c[3] - c[1]) * self.unit), 2.75 * self.side); self.p = p; return s
     def place(self, t): k = min(1, t / .42); return (self.CARD[0], self.CARD[1], self.CARD[2] - 4.4 * (1 - k) ** 2.6 + (.05 * math.exp(-(t - .42) * 5) * math.sin((t - .42) * 16) if t > .42 else 0))
-    def camera(self, t): k = t / self.T; return mix((1.3, -6.3, 2.1), (-.1, -5.5, 2.4), k), mix((.55, 2, 2.35), (.35, 2, 2.42), k), 54, 2.5 - 3 * k, (-1.1, 1.5, 2.2), .05
+    def camera(self, t): k = t / self.T; e = self.side; return mix((1.3 * e, -6.3, 2.1), (-.1 * e, -5.5, 2.4), k), mix((.55 * e, 2, 2.35), (.35 * e, 2, 2.42), k), 54, e * (2.5 - 3 * k), (-1.1 * e, 1.5, 2.2), .05
     def light(self, s, t): self.p.tribute_light(s, 1); s.photo.location = self.place(t)
+class Principal(Convener):
+    """The same for the principal, the other way round."""
+    side = -1; CARD = (1.62, 1.55, 1.60); crop = (0, 188, 372, 500); unit = .0070; warm = None; behind = (2.05, 3.02)
 
 class End(Front):
     """The whole college, straight on, on the last chord. Everything is lit."""
@@ -220,7 +223,7 @@ def assemble(s, t):
 ORDER = [('table', 4, Table), ('arch', 4, Arch), ('avenue', 3, Avenue), ('tower', 2.5, Tower), ('medal', 2.5, Medal), ('block', 4, Block),
          ('unroll', 3, Unroll), ('themes', 2, Themes), ('gate', 2, Gate), ('numbers', 2, Numbers), ('arrive', 2, Arrive), ('air', 2, Air),
          ('vine', 2, Vine), ('honour', 2, Honour), ('group', 2, Group), ('break', 3, Break),
-         ('rise', 3, Rise), ('sign', 1, Sign), ('palms', 2, Palms), ('launch', 3, Launch), ('themes2', 2, Themes2), ('low', 2, Low), ('convener', 3, Convener), ('hall', 3, Hall), ('stage', 4, Stage), ('end', None, End)]
+         ('rise', 3, Rise), ('sign', 1, Sign), ('palms', 2, Palms), ('launch', 2, Launch), ('themes2', 2, Themes2), ('principal', 3, Principal), ('convener', 3, Convener), ('hall', 3, Hall), ('stage', 4, Stage), ('end', None, End)]
 SHOTS, at = {}, 0.0
 for name, bars, kind in ORDER:
     long = bars * BAR if bars else FILM - at; a, b = round(at * RATE), round((at + long) * RATE); shot = kind() if kind else None

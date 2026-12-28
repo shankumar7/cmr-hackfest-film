@@ -13,7 +13,7 @@ A two-minute film that welcomes the participants of CMR Hackfest 4.0 (8 & 9 Janu
 
 One picture, drawn on your own computer: `pip install bpy==5.3.1`, then `cd film && python shots.py rise 60:61 1280 24 out`.
 
-Everything in the film is card, the people too. The music is **not** in this repository.
+Everything in the film is card, the people too, except two photographs: the principal and the main convener. Those photographs, their names and the music are **not** in this repository; `cut.py --people FOLDER` lays them in.
 
 ## Rights
 

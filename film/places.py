@@ -312,13 +312,13 @@ def memory(s, scene, on, F, K, H):
             z += r.uniform(.070, .105); k += 1
     for u, top in ((-.56, 1.95), (-.47, 1.90), (-.12, 2.05), (.0, 1.45), (.40, 2.32), (.62, 2.10)): string(u, top)
     flowers(s, at(-.33, .06, 2.10), .25, False, 'cream2', 17, (.050, .075)); flowers(s, at(-.33, .10, 2.03), .27, False, 'vine', 26, (.035, .055), leaf); flowers(s, at(.28, .22, .66), .20, False, 'white', 9, (.095, .125)); flowers(s, at(.28, .16, .62), .25, False, 'vine', 16, (.040, .055), leaf)
-def tribute(s):
-    """A wall for one person: a red round of card, before it a white card that carries a photograph, beside it the sign of the Hackfest. The photograph is put in when the film is cut."""
+def tribute(s, round_at, card, sign):
+    """A wall for one person: a red round of card, before it a white card that carries a photograph, beside it the sign of the Hackfest. round_at: middle of the round; card: its width and height; sign: where the sign stands. The photograph is put in when the film is cut."""
     B = s.box; r = s.r; s.sheet('wall', [(-14, 3.2, -1), (14, 3.2, -1), (14, 3.2, 9), (-14, 3.2, 9)]); s.sheet('floor', [(-14, -12, 0), (14, -12, 0), (14, 3.2, 0), (-14, 3.2, 0)])
-    for q, y, mat in ((1.66, 2.86, 'white'), (1.54, 2.74, 'red')): o = s.shape('round', [[(q * math.cos(i * 6.2832 / 96), q * math.sin(i * 6.2832 / 96)) for i in range(96)]], mat, .08); o.location = (-1.98, y, 2.92)
+    for q, y, mat in ((1.66, 2.86, 'white'), (1.54, 2.74, 'red')): o = s.shape('round', [[(q * math.cos(i * 6.2832 / 96), q * math.sin(i * 6.2832 / 96)) for i in range(96)]], mat, .08); o.location = (round_at[0], y, round_at[1])
     for i in range(7): x = -6.4 + i * 2.15; B('white', x, 2.95, 0, x + .10, 3.2, 8)
-    B('white', -14, 2.7, 0, 14, 3.2, .22); s.cut(.012); parts = hack(s, (2.75, 1.7, .30), .0024, 'white', 'red'); B('board', 1.6, 1.3, 0, 3.9, 2.1, .30); s.cut(.012, 'foot')
-    w, h = 1.98, 1.12; B('white', -w, -.035, -h, w, .035, h); s.photo = list(s.cut(.008, 'photo').values())[0]
+    B('white', -14, 2.7, 0, 14, 3.2, .22); s.cut(.012); parts = hack(s, (sign, 1.7, .30), .0024, 'white', 'red'); B('board', sign - 1.15, 1.3, 0, sign + 1.15, 2.1, .30); s.cut(.012, 'foot')
+    w, h = card[0] / 2 + .12, card[1] / 2 + .12; B('white', -w, -.035, -h, w, .035, h); s.photo = list(s.cut(.008, 'photo').values())[0]
 def tribute_light(s, k=1.0): s.fill(.022 * k, W); s.lamp('key', (-6.5, -6, 7.5), (-.6, 2, 2.2), 330 * k, .22, W, 60); s.lamp('side', (7, -4, 3), (1, 2.5, 2), 45 * k, .6, C, 70)
 def flowers(s, at, q, pot=True, mat='white', n=16, size=(.075, .115), shape=None):
     """A bunch of card flowers."""

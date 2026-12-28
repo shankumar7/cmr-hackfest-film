@@ -4,7 +4,8 @@
     python3 cut.py PICTURES SONG OUT.mp4 [--people FOLDER] [--wide 1920] [--from SECONDS] [--to SECONDS] [--still SECONDS,...]
 
 PICTURES holds what the workflow "Draw" leaves (SHOT_FRAME.jpg). The song is not part of this repository.
-FOLDER holds photo.png, mask.png (white: the convener) and title.txt (a small line, a large line); it is not part of it either. Needs numpy, opencv-python-headless,
+FOLDER holds a folder for every person (principal, convener) with photo.png, mask.png (white: the person) and title.txt (a small line, a large line);
+it is not part of it either. Needs numpy, opencv-python-headless,
 pillow and ffmpeg.
 """
 import argparse, math, os, subprocess, tempfile
@@ -31,7 +32,8 @@ TITLES = [
     ('rise', 1.4, 3, 'CMR COLLEGE OF ENGINEERING & TECHNOLOGY', 'HACKFEST 4.0', .045, .20, 9, .078, 5, 0, 1),
     ('arrive', .1, 2, 'TO 191 TEAMS FROM 21 STATES', 'WELCOME', .055, .19, 14, .080, 6, 0, 1),
     ('convener', .45, 3, '@', '@', .575, .27, 7, .068, -4, 0, 0),
-    ('low', .1, 2, 'BUILD. INNOVATE. COLLABORATE.', 'MAKE AN IMPACT', .58, .17, 11, .062, -8, 0, 4),
+    ('principal', .45, 3, '@', '@', .045, .27, 7, .068, 4, 0, 0),
+    ('air', .1, 2, 'BUILD. INNOVATE. COLLABORATE.', 'MAKE AN IMPACT', .05, .19, 16, .070, 6, 0, 0),
     ('hall', 1.1, 3, 'CMR AUDITORIUM', 'YOUR SEAT IS READY', .285, .90, 7, .074, 0, 0, 0),
 ]
 CAP = .73   # Height of a capital as a share of the font size
@@ -51,7 +53,7 @@ def lettering(small, large, t, left, seed):
             if t < on or left < off or on + flick < t < on + flick + .045: continue   # Every letter goes out once more before it stays.
             d.text((x0 + x, y), c, font=FONT(size), fill=255, anchor='ls')
     [letters(big, size, y0 + i * U * 1.38, .06 + .22 * i, .36) for i, (big, _) in enumerate(rows)]; [letters(spaced(q, int(size * .42), .08)[0], int(size * .42), y0 + down + U * (.92 + .6 * i), .75, .4) for i, q in enumerate(note)]; letters(line, little, y0 - U * 1.32, .02, .25); k = S(0, .42, t) * S(0, .14, left + .02); long = S(.1, 1.1, t) * S(0, .14, left + .02); w = max(3, U // 26)
-    e = y0 + down + U * .30; d.line([x0 - U * .25, e, x0 - U * .25 + (wide + U * .75) * k, e], 255, w); d.line([x0 + wide + U * .32, e - U * 1.05 * long, x0 + wide + U * .32, e + U * .5 * long], 235, max(2, w // 2))
+    e = y0 + down + U * .30; d.line([x0 - U * .25, e, x0 - U * .25 + (wide + U * .75) * k, e], 255, w); d.line([x0 + wide + U * .32, e - U * 1.05 * long, x0 + wide + U * .32, e + U * (.0 if note else .5) * long], 235, max(2, w // 2))
     m = np.asarray(im, np.float32) / 255; wear = cv2.resize(r.random((H // 5, W // 5)).astype(np.float32), (W, H), interpolation=cv2.INTER_CUBIC); return m * np.clip(1.32 - .5 * wear, .6, 1), (x0, y0, U)
 
 def basis(camera):
@@ -77,16 +79,16 @@ def titles(picture, name, seconds, camera, length):
     if name == 'hall': return paint(picture * (1 - .75 * cv2.GaussianBlur(cover, (0, 0), 22 * WIDE / 1920)[..., None]), cover, np.float32([244, 246, 248]))   # Red would drown in the orange of the seats
     return paint(picture * (1 - .42 * shade), cover, RED)
 
-CROP = (150, 285, 510, 479); UNIT = 3.72 / 360   # what of the photograph (in points of its first size, a third of photo.png) lies on the card; metres for a point
-def convener(p, shot, t, people):
-    """Lays the photograph on its card. The convener keeps his colours and reaches over the edge of the card; the hall behind him goes grey."""
+def portrait(p, name, shot, t, people):
+    """Lays the photograph on its card. Shot.crop: what of it lies on the card, in points of its first size, a third of photo.png; shot.unit: metres for a point. The person keeps the colours and reaches over the edge of the card; what is behind goes grey."""
     if not people: return p
-    if 'who' not in STATE:
-        im, m = cv2.imread(str(people / 'photo.png')).astype(np.float32), cv2.imread(str(people / 'mask.png'), 0).astype(np.float32) / 255; im = np.clip(255 * (im / 255) ** .80 * 1.08, 0, 255); x0, y0, x1, y1 = (v * 3 for v in CROP); H, W = m.shape
-        grey = (im @ np.float32([.114, .587, .299]))[..., None] * .50 + 8; warm = np.clip((im[..., 2] - im[..., 0] * 1.25 - 40) / 60, 0, 1) * (im[..., 1] > im[..., 0] * 1.1); keep = np.maximum(m, cv2.GaussianBlur(warm, (0, 0), 2) * (np.arange(W) > 230 * 3))[..., None]; card = grey * (1 - keep) + im * keep
+    people = people / name; who = 'who ' + name; UNIT = shot.unit
+    if who not in STATE:
+        im, m = cv2.imread(str(people / 'photo.png')).astype(np.float32), cv2.imread(str(people / 'mask.png'), 0).astype(np.float32) / 255; im = np.clip(255 * (im / 255) ** .80 * 1.08, 0, 255); x0, y0, x1, y1 = (v * 3 for v in shot.crop); H, W = m.shape
+        grey = (im @ np.float32([.114, .587, .299]))[..., None] * .50 + 8; warm = np.clip((im[..., 2] - im[..., 0] * 1.25 - 40) / 60, 0, 1) * (im[..., 1] > im[..., 0] * 1.1); keep = np.maximum(m, cv2.GaussianBlur(warm, (0, 0), 2) * (np.arange(W) > shot.warm * 3) if shot.warm else 0)[..., None]; card = grey * (1 - keep) + im * keep
         inside = np.zeros((H, W), np.float32); inside[y0:y1, x0:x1] = 1; over = m.copy(); over[y0 + 3:] = 0; rim = cv2.GaussianBlur(cv2.dilate(m, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (29, 29))), (0, 0), 1.6); rim[y0 + 3:] = 0
-        STATE['who'] = card, np.maximum(inside, over), rim
-    card, face, rim = STATE['who']; H, W = face.shape; x0, y0, x1, y1 = CROP; cx, cy = (x0 + x1) / 2, (y0 + y1) / 2; at = shot.place(t); y = at[1] - .04
+        STATE[who] = card, np.maximum(inside, over), rim
+    card, face, rim = STATE[who]; H, W = face.shape; x0, y0, x1, y1 = shot.crop; cx, cy = (x0 + x1) / 2, (y0 + y1) / 2; at = shot.place(t); y = at[1] - .04
     def lay(q, dx=0.0, dz=0.0): there = project(shot.camera(t), [(at[0] + dx + (a / 3 - cx) * UNIT, y, at[2] + dz - (b / 3 - cy) * UNIT) for a, b in ((0, 0), (W, 0), (W, H), (0, H))]); return cv2.warpPerspective(q, cv2.getPerspectiveTransform(np.float32([[0, 0], [W, 0], [W, H], [0, H]]), there), (WIDE, HIGH), flags=cv2.INTER_AREA)
     k = WIDE / 1920; shade = cv2.GaussianBlur(lay(rim, .10, -.10), (0, 0), 12 * k)[..., None]; r = lay(rim)[..., None]; f = lay(face)[..., None]; q = lay(card); q = q + 14 * np.random.default_rng(int(t * RATE)).normal(0, .5, (HIGH, WIDE, 1)).astype(np.float32); p = p * (1 - .55 * shade); p = p * (1 - r) + 232 * r; return p * (1 - f) + np.clip(q, 0, 255) * f
 
@@ -111,13 +113,13 @@ def ending(p, t):
     im = Image.new('L', (WIDE, HIGH), 0); ImageDraw.Draw(im).text((WIDE / 2, HIGH - 26 * k), 'Music: “My Life Is Going On”, Cecilia Krull, remix by Claudinho Brasil', font=ImageFont.truetype(str(HERE / 'art/Poppins-SemiBold.ttf'), int(20 * k)), fill=255, anchor='ms')
     return paint(p, np.asarray(im, np.float32) / 255, np.float32([176, 172, 168]), .8 * S(1.6, 2.4, q))
 
-STATE = {}
+STATE = {}; PEOPLE = ('principal', 'convener')
 def frame(n, pictures, people=None):
     name = next(x for x, (a, b, _) in SHOTS.items() if a <= n < b); a, b, shot = SHOTS[name]; k = n - a; t = k / RATE; f = WIDE / 1920
     have = STATE.setdefault(name, sorted(int(q.stem[len(name) + 1:]) for q in pictures.glob(name + '_[0-9]*.jpg'))); near = min(have, key=lambda h: abs(h - k)); p = cv2.imread(str(pictures / f'{name}_{near:04}.jpg')).astype(np.float32); p = cv2.resize(p, (WIDE, HIGH), interpolation=cv2.INTER_LANCZOS4)
     p = np.clip(p + .40 * (p - cv2.GaussianBlur(p, (0, 0), 1.3 * f)), 0, 255); p = grade(p, n)
-    if name == 'convener': p = convener(p, shot, t, people)
-    if name == 'convener': STATE['title'] = (people / 'title.txt').read_text().strip().split('\n') if people else ('CMR HACKFEST 4.0', 'OUR CONVENER')
+    if name in PEOPLE: p = portrait(p, name, shot, t, people)
+    if name in PEOPLE: STATE['title'] = (people / name / 'title.txt').read_text().strip().split('\n') if people else ('CMR HACKFEST 4.0', name.upper())
     p = titles(p, name, t, shot.camera, shot.T)
     if name == 'end': p = ending(p, t)
     # The camera breathes, and feels the beat while the drums play.
