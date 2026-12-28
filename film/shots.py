@@ -158,6 +158,31 @@ class Stage(Hall):
     def light(self, s, t):
         f = lambda a: S(a, a + .06, t) * (1 - .8 * S(a + .12, a + .16, t) + .8 * S(a + .20, a + .25, t)); self.p.stage_light(s, .55 + .45 * S(0, .1, t) - .35 * S(1.75 * BAR, 2 * BAR, t), f(BAR), f(2 * BAR)); self.p.live(s, t, BEAT)
 
+class Vine(Hall):
+    """The last edition: the sign with its vines before the stage, the guests behind it."""
+    exposure = .1; past = 'vine'
+    def build(self, p): s = p.Set(self.plan, self.plan_at, self.printed); p.hall(s, 99, True, self.past); self.p = p; return s
+    def camera(self, t): k = t / self.T; return mix((4.5, 2.6, 1.34), (3.9, 1.7, 1.42), k), mix((3.95, -2.2, 1.44), (3.86, -2.2, 1.50), k), 46, 2 - 2 * k, (3.75, -2.0, 1.3), .035
+    def light(self, s, t): self.p.stage_light(s, 1, 1, 1); s.lamp('near', (1.6, 1.6, 3.6), (3.75, -2.1, 1.3), 260, .2, (.98, .98, 1), 60, 'SPOT'); self.p.live(s, t, BEAT)
+class Honour(Vine):
+    """The guests are honoured on the stage."""
+    past = 'honour'; exposure = -.25
+    def camera(self, t): k = t / self.T; return mix((3.0, 1.0, 1.75), (.6, .2, 1.85), k), mix((.3, -6.3, 2.05), (-.45, -6.2, 2.05), k), mix(56, 50, k), -2 + 2 * k, (-.6, -6.0, 2.0), .05
+    def light(self, s, t): self.p.stage_light(s, 1, 1, 1); s.lamp('near', (2.5, .5, 5.0), (-.6, -6.1, 1.9), 300, .2, (.98, .98, 1), 50, 'SPOT'); self.p.live(s, t, BEAT)
+class Group(Vine):
+    """The picture of all together; the light of a camera flashes."""
+    past = 'group'; exposure = -.35
+    def camera(self, t): k = t / self.T; return mix((-1.4, 7.6, 3.3), (0, 5.0, 3.0), k), mix((-.3, -7, 2.35), (0, -7, 2.45), k), 56, -1 + k, (0, -5, 1.8), .05
+    def light(self, s, t): f = sum(math.exp(-(t - a) * 9) for a in (BAR, BAR + 2 * BEAT) if t >= a); self.p.stage_light(s, 1, 1, 1); s.lamp('near', (0, 3.5, 4.4), (0, -5.5, 1.6), 260 + 2600 * f, .25, (.98, .98, 1), 80); self.p.live(s, t, BEAT)
+
+class Convener(Shot):
+    """A card with the photograph of the convener comes up before a red round."""
+    printed = ('floor',); exposure = -.1; CARD = (-1.12, 1.55, 1.52)
+    def build(self, p): s = p.Set(self.plan, self.plan_at, self.printed); p.tribute(s); self.p = p; return s
+    def place(self, t): k = min(1, t / .42); return (self.CARD[0], self.CARD[1], self.CARD[2] - 4.4 * (1 - k) ** 2.6 + (.05 * math.exp(-(t - .42) * 5) * math.sin((t - .42) * 16) if t > .42 else 0))
+    def camera(self, t): k = t / self.T; return mix((1.3, -6.3, 2.1), (-.1, -5.5, 2.4), k), mix((.55, 2, 2.35), (.35, 2, 2.42), k), 54, 2.5 - 3 * k, (-1.1, 1.5, 2.2), .05
+    def light(self, s, t): self.p.tribute_light(s, 1); s.photo.location = self.place(t)
+
 class End(Front):
     """The whole college, straight on, on the last chord. Everything is lit."""
     exposure = -.6
@@ -193,9 +218,9 @@ def assemble(s, t):
 
 # name, bars
 ORDER = [('table', 4, Table), ('arch', 4, Arch), ('avenue', 3, Avenue), ('tower', 2.5, Tower), ('medal', 2.5, Medal), ('block', 4, Block),
-         ('unroll', 3, Unroll), ('themes', 2, Themes), ('gate', 2, Gate), ('push', 2, Push), ('numbers', 2, Numbers), ('arrive', 2, Arrive), ('air', 2, Air),
-         ('old', 2.5, Old), ('break', 4.5, Break),
-         ('rise', 3, Rise), ('sign', 2, Sign), ('palms', 2, Palms), ('launch', 3, Launch), ('themes2', 2, Themes2), ('right', 2, Right), ('low', 2, Low), ('hall', 3, Hall), ('stage', 4, Stage), ('end', None, End)]
+         ('unroll', 3, Unroll), ('themes', 2, Themes), ('gate', 2, Gate), ('numbers', 2, Numbers), ('arrive', 2, Arrive), ('air', 2, Air),
+         ('vine', 2, Vine), ('honour', 2, Honour), ('group', 2, Group), ('break', 3, Break),
+         ('rise', 3, Rise), ('sign', 1, Sign), ('palms', 2, Palms), ('launch', 3, Launch), ('themes2', 2, Themes2), ('low', 2, Low), ('convener', 3, Convener), ('hall', 3, Hall), ('stage', 4, Stage), ('end', None, End)]
 SHOTS, at = {}, 0.0
 for name, bars, kind in ORDER:
     long = bars * BAR if bars else FILM - at; a, b = round(at * RATE), round((at + long) * RATE); shot = kind() if kind else None

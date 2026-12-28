@@ -201,7 +201,7 @@ def hero(s):
     """The new sign: the H of the Hackfest large, the name before it."""
     parts = hack(s, (0, .1, 1.62), .0052, 'white', 'red'); s.box('maroon', -4.6, -1.5, 0, 4.6, 1.0, .5); s.box('red', -4.3, -1.3, .5, 4.3, .8, .62); s.box('black', -2.6, -.35, .62, 2.6, .6, 1.62); s.cut(.02); name = s.text('CMR HACKFEST 4.0', 'Poppins-Bold.ttf', .98, (0, -.95, .64), 'white', .10, 1.02); s.sheet('floor', [(-40, -40, 0), (40, -40, 0), (40, 40, 0), (-40, 40, 0)]); return parts, name
 
-def hall(s, lit=0, stage=False):
+def hall(s, lit=0, stage=False, past=None):
     """The CMR auditorium, seen from the stage: blocks C, B and A of orange seats, the stepped ceiling with its rows of lights, the sign on the wall.
     lit: how many rows, from the front, have their colour already. stage: with the stage and with people in the seats."""
     B = s.box; r = s.r; ROWS, STEP, RISE, HALF = 24, .98, .105, 14.0; s.light_card('bulb', (1, .98, .95), 26)
@@ -235,12 +235,13 @@ def hall(s, lit=0, stage=False):
     bulb = bpy.data.meshes.new('bulb'); bulb.from_pydata([(math.cos(i * .5236) * .075, math.sin(i * .5236) * .075, 0) for i in range(12)], [], [tuple(range(12))]); bulb.materials.append(s.mats['bulb'])
     for i, y in enumerate((-4.5, 1.5, 7.5, 13.5, 19.5)): rib(y, 1.0, 6.0 - i * .12)
     B('dark', -HALF, -16, 6.75, HALF, back, 6.9); s.cut(.008)
-    if stage: platform(s, HALF)
+    if stage: platform(s, HALF, past)
     # The sign on the wall to the left looks into the room.
     turn = Matrix.Translation((-HALF + .10, 3.4, 2.5)) @ Matrix.Rotation(math.pi / 2, 4, 'Z'); have = set(bpy.data.objects); cmr(s, (0, -.08, .25), .0082); s.box('white', -1.5, -.05, -.25, 1.5, .0, 3.1); s.cut(.02, 'plate'); bpy.context.view_layer.update()
     for o in set(bpy.data.objects) - have: o.matrix_world = turn @ o.matrix_world
-def platform(s, half):
-    """The stage: a front of wooden planks, the black wall with the two shining signs of CMR, the screen, sofas, a desk and the projector."""
+def platform(s, half, past=None):
+    """The stage: a front of wooden planks, the black wall with the two shining signs of CMR, the screen, sofas, a desk and the projector.
+    past: 'vine', 'honour' or 'group', a scene of the last edition; otherwise the welcome to this one."""
     B = s.box; r = s.r; F, K, H = -3.4, -11.0, .95; x = -half + 1.6
     B('sand', -half + 1.6, K, 0, half - 1.6, F, H); B('white', -half + 1.5, F - .02, H - .05, half - 1.5, F + .10, H + .03)
     while x < half - 1.65: w = min(r.uniform(.16, .34), half - 1.6 - x); d = r.uniform(0, .035); B(r.choice(('wood', 'sand', 'grey', 'cream')), x, F, .02, x + w - .012, F + .03 + d, H - .05); x += w
@@ -256,24 +257,87 @@ def platform(s, half):
             a = x - 2.15 + i * 2.2; B('board', a, K + .5, H + .08, a + 2.05, K + 1.45, H + .42); B('board', a, K + .3, H + .08, a + 2.05, K + .62, H + .92)
             for q in (a, a + 1.85): B('white', q, K + .4, H + .08, q + .20, K + 1.5, H + .64)
             for q in (.24, 1.03): B('white', a + q, K + .62, H + .42, a + q + .76, K + 1.42, H + .54)
-    B('wood', 4.25, -5.7, H, 5.05, -5.1, H + 1.12); B('white', 4.18, -5.75, H + 1.12, 5.12, -5.02, H + 1.18)
-    for x in (-2.6, 2.6): B('ink', x - .35, F - .75, H + .03, x + .35, F - .30, H + .36)
+    if past != 'vine': B('wood', 4.25, -5.7, H, 5.05, -5.1, H + 1.12); B('white', 4.18, -5.75, H + 1.12, 5.12, -5.02, H + 1.18)
+    for x in (-2.6, 2.6) if past != 'vine' else (): B('ink', x - .35, F - .75, H + .03, x + .35, F - .30, H + .36)
     B('white', -.22, 2.1, 4.30, .22, 2.6, 4.52); B('white', -.02, 2.33, 4.5, .02, 2.37, 6.3); B('ink', 7.4, -2.2, 4.0, 8.0, -1.7, 5.2)
     s.words = []; turn = (math.pi / 2, 0, math.pi)
-    for words, size, z in (('WELCOME TO', .56, 4.72), ('CMR HACKFEST 4.0', 1.02, 3.56), ('8 & 9 JANUARY 2027', .52, 2.62)): s.words.append(s.text(words, 'stencil.ttf', size, (0, K + .13, z), 'letters', .006, 1.06, turn=turn, bevel=0))
+    if past: s.mats['screen'].node_tree.nodes['Principled BSDF'].inputs['Emission Color'].default_value = (.055, .058, .068, 1); s.mats['screen'].node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (.07, .075, .085, 1); s.light_card('pale', (.85, .87, .90), 0)
+    slide = [('CMR COLLEGE OF ENGINEERING & TECHNOLOGY', .27, 0, 5.18, 'pale'), ('CMR', .62, 0, 3.98, 'pale'), ('HACKFEST 3.0', 1.02, 0, 2.98, 'letters'), ('36 HOURS', .46, 2.35, 4.52, 'pale'), ('NATIONAL LEVEL HACKATHON', .17, 2.35, 4.26, 'pale')] if past else [('WELCOME TO', .56, 0, 4.72, 'letters'), ('CMR HACKFEST 4.0', 1.02, 0, 3.56, 'letters'), ('8 & 9 JANUARY 2027', .52, 0, 2.62, 'letters')]
+    for words, size, x, z, mat in slide: s.words.append(s.text(words, 'stencil.ttf', size, (x, K + .13, z), mat, .006, 1.06, turn=turn, bevel=0))
     r2 = __import__('random').Random(8)
     for k, row in enumerate(s.rows):
         for o in row:
-            if r2.random() < .60 and not (k in (13, 14, 15) and abs(o.location.x) < 1.0):
+            if r2.random() < (.60 if not past else .10) and not (k in (13, 14, 15) and abs(o.location.x) < 1.0) and not (past and k < 3):
                 body = r2.choice(('white', 'white', 'board', 'grey', 'red')); h = 1.62 * r2.uniform(.94, 1.05); p = s.link('sitting', figure(s, 'sit', body, body)); p.scale = (h * 1.12, h, h); p.location = (o.location.x, o.location.y - .10, o.location.z - .30); p.rotation_euler = (0, math.radians(r2.uniform(-4, 4)), math.radians(r2.uniform(-12, 12)))
-    person(s, 5.9, -5.0, 1.70, 180, 'cheer'); s.people[-1] = (*s.people[-1][:9], H); s.cut(.008, 'stage')
+    def on(x, y, high, turn, kind, z=H): person(s, x, y, high, turn, kind, sarees=0 if past == 'honour' else .3); s.people[-1] = (*s.people[-1][:9], z)
+    if past: memory(s, past, on, F, K, H)
+    else: on(5.9, -5.0, 1.70, 180, 'cheer')
+    s.cut(.008, 'stage')
+def memory(s, scene, on, F, K, H):
+    """Scenes of the last edition: the sign with its vines, the honours on the stage, the picture of all together."""
+    B = s.box; r = s.r
+    if scene == 'group':                                              # three rows stand, one sits on the edge of the stage; boards for the winners
+        B('grey', -6.2, -8.9, H, 6.2, -7.7, H + .62); B('grey', -6.2, -7.7, H, 6.2, -6.6, H + .32)
+        for y, z, n, w in ((-8.2, H + .62, 19, 5.9), (-7.1, H + .32, 20, 6.0), (-5.9, H, 19, 5.8), (-4.8, H, 18, 5.6)):
+            for i in range(n): on(-w + 2 * w * i / (n - 1) + r.uniform(-.07, .07), y + r.uniform(-.10, .10), 1.62, 180, r.choice(('stand', 'cheer', 'clap', 'cheer')), z)
+        for i in range(17): on(-5.6 + i * .70 + r.uniform(-.05, .05), F + .16, 1.60, 180, 'clap' if i % 3 else 'cheer', H - .74)
+        for x in (-5.0, -3.1, .35, 3.4, 5.2): q = r.uniform(-.05, .05); B('board', x - .78, F + .34, H - .28 + q, x + .78, F + .37, H + .42 + q); s.text('HACKFEST 3.0', 'stencil.ttf', .20, (x, F + .375, H + .10 + q), 'red', .004, 1.05, turn=(math.pi / 2, 0, math.pi), bevel=0); B('ink', x - .5, F + .371, H - .06 + q, x + .5, F + .376, H - .03 + q)
+        return
+    if scene == 'honour':                                             # one is given a shawl and a present, the others applaud
+        xs = [-5.5, -4.6, -3.75, -2.95, -2.0, .55, 1.6, 2.7, 3.65, 4.6, 5.5]
+        for i, x in enumerate(xs): on(x, -6.3 + r.uniform(-.12, .12), 1.72, 180 + x * 2.5, 'clap' if i % 3 else 'stand')
+        on(-.36, -6.05, 1.74, 146, 'hold'); on(-1.26, -6.05, 1.70, 214, 'hold'); B('wood', -1.02, -5.86, H + 1.00, -.62, -5.54, H + 1.06); B('red', -.94, -5.80, H + 1.06, -.70, -5.60, H + 1.18)
+        o = s.people[-1][0]; h = o.scale[0]
+        for loop, y in (([(-.150, .775), (-.060, .815), (-.035, .40), (-.165, .36)], -.075), ([(.060, .815), (.150, .775), (.165, .36), (.035, .40)], -.075), ([(-.150, .80), (.150, .80), (.165, .36), (-.165, .36)], .062)):   # the shawl
+            q = s.shape('shawl', [[(x, -z) for x, z in loop]], 'seat', .022, bevel=.002); q.parent = o; q.location = (0, y, 0)
+        flowers(s, (1.9, F - .55, H), .5); return
+    for row in s.rows[:4]:
+        for o in row: o.hide_render = True
+    for x in (6.5, 5.72, 4.94, 3.50):                                  # the guests in their chairs
+        on(x, -7.3, 1.66, 180, 'sit', H - .37); B('board', x - .36, -7.7, H, x + .36, -6.95, H + .42); B('board', x - .36, -7.8, H, x + .36, -7.62, H + .95); [B('board', x + q - .06, -7.7, H, x + q + .06, -6.95, H + .62) for q in (-.38, .38)]
+        for q in (-.10, .10): B('ink', x + q - .07, -7.4, H + .42, x + q + .07, -6.78, H + .55); B('ink', x + q - .06, -6.90, H, x + q + .06, -6.76, H + .45)
+    s.stick(6.1, -6.1, H + .56, .06, .46, 'wood', 1, 24); s.stick(6.1, -6.1, H, .56, .10, 'wood', 1.6, 12); s.stick(6.1, -6.1, H, .07, .34, 'wood', .7, 16); flowers(s, (6.1, -6.1, H + .74), .20, False)
+    me = bpy.data.meshes.new('monitor'); side = [(-3.55, 0), (-4.45, 0), (-4.35, .78), (-3.95, .84), (-3.55, .30)]; n = len(side); me.from_pydata([(x, y, H + z) for x in (.95, 2.35) for y, z in side], [], [tuple(range(n)), tuple(n + i for i in reversed(range(n)))] + [(i, n + i, n + (i + 1) % n, (i + 1) % n) for i in range(n)]); s.link('monitor', me, 'grey'); B('ink', 1.05, -3.545, H + .04, 2.25, -3.53, H + .26)
+    # The sign, measured from a photograph: u goes to the right as the hall sees it, the arrow's middle is 1.25 high.
+    X, Y, M = 3.75, -2.2, 1.25; at = lambda u, y, z: (X - u, Y + y, z); post = lambda u0, u1, high: B('black', X - u1, Y - .17, 0, X - u0, Y + .17, high)
+    post(-.516, -.177, 2.00); post(.25, .59, 2.23); B('black', X - .8, Y - .4, 0, X + .8, Y + .4, .10)
+    o = s.shape('arrow', [[(x, -z) for x, z in ((-.52, -.02), (-.42, .15), (.18, .15), (.18, .245), (.475, 0), (.18, -.245), (.18, -.15), (-.44, -.15))]], 'red', .06, bevel=.010); o.rotation_euler = (math.pi / 2, 0, math.pi); o.location = at(0, .21, M)
+    o = s.text('CMR', 'Poppins-Bold.ttf', .43, at(-.09, .25, M - .102), 'white', .016, 1.02, turn=(math.pi / 2, 0, math.pi)); o.scale = (.74, 1, 1)
+    leaf = bpy.data.meshes.new('leaf'); leaf.from_pydata([(0, 0, 0)] + [(math.cos(a) * (1 if i else .75), .16 * abs(math.sin(a)), math.sin(a)) for i, a in enumerate(k * 6.2832 / 14 for k in range(14))], [], [(0, 1 + i, 1 + (i + 1) % 14) for i in range(14)]); leaf.materials.append(s.card('vine'))
+    def string(u, top, y=.20, foot=.12):                               # a stem with round leaves on both sides of it
+        z = foot; k = 0; s.stick(X - u, Y + y - .012, foot, top - foot, .005, 'vine')
+        while z < top:
+            q = r.uniform(.036, .052); side = -1 if k % 2 else 1
+            if not (abs(z - M) < .14 and -.42 < u < .12): o = put(s, leaf, at(u + side * r.uniform(.030, .052), y + (.09 if abs(z - M) < .25 and -.45 < u < .45 else .012), z), q); o.rotation_euler = (r.uniform(-.45, .45), r.uniform(0, 6.3), r.uniform(-.55, .55))
+            z += r.uniform(.070, .105); k += 1
+    for u, top in ((-.56, 1.95), (-.47, 1.90), (-.12, 2.05), (.0, 1.45), (.40, 2.32), (.62, 2.10)): string(u, top)
+    flowers(s, at(-.33, .06, 2.10), .25, False, 'cream2', 17, (.050, .075)); flowers(s, at(-.33, .10, 2.03), .27, False, 'vine', 26, (.035, .055), leaf); flowers(s, at(.28, .22, .66), .20, False, 'white', 9, (.095, .125)); flowers(s, at(.28, .16, .62), .25, False, 'vine', 16, (.040, .055), leaf)
+def tribute(s):
+    """A wall for one person: a red round of card, before it a white card that carries a photograph, beside it the sign of the Hackfest. The photograph is put in when the film is cut."""
+    B = s.box; r = s.r; s.sheet('wall', [(-14, 3.2, -1), (14, 3.2, -1), (14, 3.2, 9), (-14, 3.2, 9)]); s.sheet('floor', [(-14, -12, 0), (14, -12, 0), (14, 3.2, 0), (-14, 3.2, 0)])
+    for q, y, mat in ((1.66, 2.86, 'white'), (1.54, 2.74, 'red')): o = s.shape('round', [[(q * math.cos(i * 6.2832 / 96), q * math.sin(i * 6.2832 / 96)) for i in range(96)]], mat, .08); o.location = (-1.98, y, 2.92)
+    for i in range(7): x = -6.4 + i * 2.15; B('white', x, 2.95, 0, x + .10, 3.2, 8)
+    B('white', -14, 2.7, 0, 14, 3.2, .22); s.cut(.012); parts = hack(s, (2.75, 1.7, .30), .0024, 'white', 'red'); B('board', 1.6, 1.3, 0, 3.9, 2.1, .30); s.cut(.012, 'foot')
+    w, h = 1.98, 1.12; B('white', -w, -.035, -h, w, .035, h); s.photo = list(s.cut(.008, 'photo').values())[0]
+def tribute_light(s, k=1.0): s.fill(.022 * k, W); s.lamp('key', (-6.5, -6, 7.5), (-.6, 2, 2.2), 330 * k, .22, W, 60); s.lamp('side', (7, -4, 3), (1, 2.5, 2), 45 * k, .6, C, 70)
+def flowers(s, at, q, pot=True, mat='white', n=16, size=(.075, .115), shape=None):
+    """A bunch of card flowers."""
+    r = s.r; x, y, z = at
+    if pot: s.stick(x, y, z, .55, .17, 'black', 1.15, 12); z += .72; q = .30
+    kept = s.__dict__.setdefault('petals', {})
+    if not shape and mat not in kept:
+        v, f = [], []
+        for ring, (long, up, c) in enumerate(((1.0, .15, 7), (.72, .45, 6), (.42, .70, 5))):
+            for i in range(c): a = i * 6.2832 / c + ring * .5; e, w = (math.cos(a), math.sin(a)), (-math.sin(a), math.cos(a)); m = len(v); v += [(0, 0, 0), (e[0] * long * .62 + w[0] * .46 * long, up * .7, e[1] * long * .62 + w[1] * .46 * long), (e[0] * long, up, e[1] * long), (e[0] * long * .62 - w[0] * .46 * long, up * .7, e[1] * long * .62 - w[1] * .46 * long)]; f.append((m, m + 1, m + 2, m + 3))
+        kept[mat] = bpy.data.meshes.new('flower'); kept[mat].from_pydata(v, [], f); kept[mat].materials.append(s.card(mat))
+    for i in range(n): a, d = i * 2.4, q * math.sqrt((i + .3) / n); o = put(s, shape or kept[mat], (x + d * math.cos(a), y + .12 * (1 - i / n) + r.uniform(0, .05), z + d * math.sin(a) * .85), r.uniform(*size)); o.rotation_euler = (r.uniform(-.4, .4), r.uniform(0, 6), r.uniform(-.5, .5))
 def glow(s, name, k): s.mats[name].node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value = k
 def stage_light(s, room, signs, screen):
     """room: the lamps of the ceiling and the stage; signs: the two flowers; screen: the picture on the wall with the welcome."""
     s.fill(.014 * room, W)
     for i, y in enumerate((-4.5, 1.5, 7.5, 13.5, 19.5)): o = s.lamp(f'row{i}', (0, y - .2, 5.0), (0, y - .2, 0), (330 if i == 0 else 105) * room, 1, W, 150); o.data.shape = 'RECTANGLE'; o.data.size = 24; o.data.size_y = .3
-    s.lamp('stage', (0, -3.0, 5.6), (0, -9, 1), 420 * room, .5, W, 110); s.lamp('beam', (0, -10.7, 3.8), (0, 4, .8), 520 * screen, 3.2, C, 150); s.lamp('backs', (-9, 20, 5.2), (0, 6, .8), 170 * room, .4, W, 90)
-    glow(s, 'bulb', 26 * (.1 + .9 * room)); glow(s, 'screen', .92 * screen); glow(s, 'letters', .16 * screen); glow(s, 'green', .55 * signs); glow(s, 'orange', .75 * signs); glow(s, 'navy', 1.1 * signs)
+    s.lamp('stage', (0, -3.0, 5.6), (0, -9, 1), 420 * room, .5, W, 110); s.lamp('beam', (0, -10.7, 3.8), (0, 4, .8), (60 if 'pale' in s.mats else 520) * screen, 3.2, C, 150); s.lamp('backs', (-9, 20, 5.2), (0, 6, .8), 170 * room, .4, W, 90)
+    glow(s, 'bulb', 26 * (.1 + .9 * room)); glow(s, 'screen', .92 * screen); glow(s, 'letters', (.5 if 'pale' in s.mats else .16) * screen); 'pale' in s.mats and glow(s, 'pale', .8 * screen); glow(s, 'green', .55 * signs); glow(s, 'orange', .75 * signs); glow(s, 'navy', 1.1 * signs)
     for o in s.words: o.hide_render = screen < .02
 def hall_light(s, k=1.0):
     s.fill(.012 * k, W)
@@ -318,9 +382,9 @@ def figure(s, pose, body='white', second='grey', saree=False, bag=None):
     for loop, y0, y1, k in P:
         n, c = len(v), len(loop); v += [(x, y0, z) for x, z in loop] + [(x, y1, z) for x, z in loop]; f += [tuple(n + i for i in range(c)), tuple(n + c + i for i in reversed(range(c)))] + [(n + i, n + c + i, n + c + (i + 1) % c, n + (i + 1) % c) for i in range(c)]; m += [k] * (c + 2)
     me = bpy.data.meshes.new('figure'); me.from_pydata(v, [], f); [me.materials.append(s.card(k)) for k in (body, second, bag or 'red', 'ink')]; me.polygons.foreach_set('material_index', m); me.validate(); kept[key] = me; return me
-def person(s, x, y, high, turn=0.0, kind='stand', go=(0, 0)):
+def person(s, x, y, high, turn=0.0, kind='stand', go=(0, 0), sarees=.42):
     """turn: degrees, 0 looks towards -Y. kind 'walk' moves 'go' units a second. live() moves them all."""
-    r = s.r; body, second = r.choice((('white', 'grey'), ('white', 'white'), ('board', 'ink'), ('white', 'ink'), ('grey', 'white'), ('white', 'red'))); saree = kind != 'walk' and r.random() < .42; look = lambda p, **k: figure(s, p, body, second if not (kind == 'walk' and second == 'red') else 'grey', **k)
+    r = s.r; body, second = r.choice((('white', 'grey'), ('white', 'white'), ('board', 'ink'), ('white', 'ink'), ('grey', 'white'), ('white', 'red'))); saree = kind != 'walk' and r.random() < sarees; look = lambda p, **k: figure(s, p, body, second if not (kind == 'walk' and second == 'red') else 'grey', **k)
     sack = r.choice(('red', 'red', 'ink', 'grey')); poses = [look(p, bag=sack) for p in ('step0', 'step1')] if kind == 'walk' else [look(kind, saree=saree)]; o = s.link('person', poses[0]); h = high * r.uniform(.92, 1.06); o.scale = (h, h, h); s.__dict__.setdefault('people', []).append((o, poses, x, y, h, turn + r.uniform(-9, 9), go, r.random(), kind, 0)); return o
 def live(s, t, beat):
     """People walk in steps and cheer on the beat, like figures that a hand moves."""

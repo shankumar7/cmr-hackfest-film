@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Makes the film from the drawn pictures: titles, colour, grain and music.
 
-    python3 cut.py PICTURES SONG OUT.mp4 [--wide 1920] [--from SECONDS] [--to SECONDS] [--still SECONDS,...]
+    python3 cut.py PICTURES SONG OUT.mp4 [--people FOLDER] [--wide 1920] [--from SECONDS] [--to SECONDS] [--still SECONDS,...]
 
-PICTURES holds what the workflow "Draw" leaves (SHOT_FRAME.jpg). The song is not part of this repository. Needs numpy, opencv-python-headless,
+PICTURES holds what the workflow "Draw" leaves (SHOT_FRAME.jpg). The song is not part of this repository.
+FOLDER holds photo.png, mask.png (white: the convener) and title.txt (a small line, a large line); it is not part of it either. Needs numpy, opencv-python-headless,
 pillow and ffmpeg.
 """
 import argparse, math, os, subprocess, tempfile
@@ -25,11 +26,11 @@ TITLES = [
     ('tower', 1.1, 2.5, 'FROM 4,400+ REGISTRATIONS', '191 TEAMS', .67, .19, 10, .080, -10, 0, 4),
     ('medal', .5, 2.5, 'SILVER JUBILEE', '2002 - 2027', .05, .34, 5, .072, 10, 0, 3),
     ('block', 2.0, 3.9, 'A NATIONAL LEVEL HACKATHON', '36 HOURS', .20, .165, 11, .062, 4, 0, 2),
-    ('push', .1, 2, 'JANUARY 2027', '8 & 9', .72, .23, 16, .100, -8, 0, 0),
-    ('old', .5, 2.5, 'THE LAST EDITION', 'HACKFEST 3.0', .66, .30, 12, .070, -10, 0, 0),
-    ('break', 2.3, 4.0, 'NOW IT IS TIME FOR', 'SOMETHING NEW', .60, .22, 11, .066, -10, 0, 0),
+    ('vine', .1, 2, 'THE LAST EDITION', 'HACKFEST 3.0', .045, .90, 4, .072, 6, 0, 1),
+    ('break', 1.8, 2.8, 'NOW IT IS TIME FOR', 'SOMETHING NEW', .60, .22, 11, .066, -10, 0, 0),
     ('rise', 1.4, 3, 'CMR COLLEGE OF ENGINEERING & TECHNOLOGY', 'HACKFEST 4.0', .045, .20, 9, .078, 5, 0, 1),
     ('arrive', .1, 2, 'TO 191 TEAMS FROM 21 STATES', 'WELCOME', .055, .19, 14, .080, 6, 0, 1),
+    ('convener', .45, 3, '@', '@', .575, .27, 7, .068, -4, 0, 0),
     ('low', .1, 2, 'BUILD. INNOVATE. COLLABORATE.', 'MAKE AN IMPACT', .58, .17, 11, .062, -8, 0, 4),
     ('hall', 1.1, 3, 'CMR AUDITORIUM', 'YOUR SEAT IS READY', .285, .90, 7, .074, 0, 0, 0),
 ]
@@ -42,15 +43,15 @@ def spaced(text, size, gap):
 
 def lettering(small, large, t, left, seed):
     """The title as a mask, t seconds after it began and with so many seconds left. One unit is the height of a capital."""
-    U = 150; r = np.random.default_rng(seed); size = int(U / CAP); little = int(size * .38); big, wide = spaced(large, size, .045); line, long2 = spaced(small, little, .10)
-    x0, y0 = U * 3, U * 2.6; W, H = int(max(wide, long2) + U * 7), int(U * 5); im = Image.new('L', (W, H), 0); d = ImageDraw.Draw(im)
+    U = 150; r = np.random.default_rng(seed); size = int(U / CAP); little = int(size * .38); rows = large.split('|'); note = [q[1:] for q in rows if q[0] == '~']; rows = [spaced(q, size, .045) for q in rows if q[0] != '~']; wide = max(w for _, w in rows); line, long2 = spaced(small, little, .10); down = U * 1.38 * (len(rows) - 1)
+    x0, y0 = U * 3, U * 2.6; W, H = int(max(wide, long2, *(spaced(q, int(size * .42), .08)[1] for q in note)) + U * 7), int(U * 6.5 + down); im = Image.new('L', (W, H), 0); d = ImageDraw.Draw(im)
     def letters(items, size, y, first, lasts):
         for c, x in items:
             on = first + r.uniform(0, lasts); off = r.uniform(.0, .16); flick = r.uniform(.05, .11)
             if t < on or left < off or on + flick < t < on + flick + .045: continue   # Every letter goes out once more before it stays.
             d.text((x0 + x, y), c, font=FONT(size), fill=255, anchor='ls')
-    letters(big, size, y0, .06, .36); letters(line, little, y0 - U * 1.32, .02, .25); k = S(0, .42, t) * S(0, .14, left + .02); long = S(.1, 1.1, t) * S(0, .14, left + .02); w = max(3, U // 26)
-    d.line([x0 - U * .25, y0 + U * .30, x0 - U * .25 + (wide + U * .75) * k, y0 + U * .30], 255, w); d.line([x0 + wide + U * .32, y0 + U * .30 - U * 1.05 * long, x0 + wide + U * .32, y0 + U * .30 + U * .5 * long], 235, max(2, w // 2))
+    [letters(big, size, y0 + i * U * 1.38, .06 + .22 * i, .36) for i, (big, _) in enumerate(rows)]; [letters(spaced(q, int(size * .42), .08)[0], int(size * .42), y0 + down + U * (.92 + .6 * i), .75, .4) for i, q in enumerate(note)]; letters(line, little, y0 - U * 1.32, .02, .25); k = S(0, .42, t) * S(0, .14, left + .02); long = S(.1, 1.1, t) * S(0, .14, left + .02); w = max(3, U // 26)
+    e = y0 + down + U * .30; d.line([x0 - U * .25, e, x0 - U * .25 + (wide + U * .75) * k, e], 255, w); d.line([x0 + wide + U * .32, e - U * 1.05 * long, x0 + wide + U * .32, e + U * .5 * long], 235, max(2, w // 2))
     m = np.asarray(im, np.float32) / 255; wear = cv2.resize(r.random((H // 5, W // 5)).astype(np.float32), (W, H), interpolation=cv2.INTER_CUBIC); return m * np.clip(1.32 - .5 * wear, .6, 1), (x0, y0, U)
 
 def basis(camera):
@@ -66,6 +67,7 @@ def titles(picture, name, seconds, camera, length):
     for i, (shot, a, b, small, large, x, y, depth, high, yaw, lean, roll) in enumerate(TITLES):
         a, b = a * BAR, min(b * BAR, length + 9 if b * BAR >= length - .04 else b * BAR)
         if shot != name or not a <= seconds < b: continue
+        if small == '@': small, large = STATE['title']
         mask, (x0, y0, U) = lettering(small, large, seconds - a, b - seconds, 100 + i); H, W = mask.shape; here = np.float32([[0, 0], [W, 0], [W, H], [0, H]])
         at, f, r, u, z = basis(camera((a + min(b, length)) / 2)); size = high * HIGH * depth / z; p = at + depth * (f + r * (x - .5) * WIDE / z - u * (y - .5) * HIGH / z); r2 = turned(turned(r, f, -roll), u, -yaw); u2 = turned(turned(u, f, -roll), r2, lean)
         there = project(camera(seconds), [p + r2 * (q[0] - x0) / U * size - u2 * (q[1] - y0) / U * size for q in here])
@@ -74,6 +76,19 @@ def titles(picture, name, seconds, camera, length):
     shade = cv2.GaussianBlur(cover, (0, 0), 7 * WIDE / 1920)[..., None]
     if name == 'hall': return paint(picture * (1 - .75 * cv2.GaussianBlur(cover, (0, 0), 22 * WIDE / 1920)[..., None]), cover, np.float32([244, 246, 248]))   # Red would drown in the orange of the seats
     return paint(picture * (1 - .42 * shade), cover, RED)
+
+CROP = (150, 285, 510, 479); UNIT = 3.72 / 360   # what of the photograph (in points of its first size, a third of photo.png) lies on the card; metres for a point
+def convener(p, shot, t, people):
+    """Lays the photograph on its card. The convener keeps his colours and reaches over the edge of the card; the hall behind him goes grey."""
+    if not people: return p
+    if 'who' not in STATE:
+        im, m = cv2.imread(str(people / 'photo.png')).astype(np.float32), cv2.imread(str(people / 'mask.png'), 0).astype(np.float32) / 255; im = np.clip(255 * (im / 255) ** .80 * 1.08, 0, 255); x0, y0, x1, y1 = (v * 3 for v in CROP); H, W = m.shape
+        grey = (im @ np.float32([.114, .587, .299]))[..., None] * .50 + 8; warm = np.clip((im[..., 2] - im[..., 0] * 1.25 - 40) / 60, 0, 1) * (im[..., 1] > im[..., 0] * 1.1); keep = np.maximum(m, cv2.GaussianBlur(warm, (0, 0), 2) * (np.arange(W) > 230 * 3))[..., None]; card = grey * (1 - keep) + im * keep
+        inside = np.zeros((H, W), np.float32); inside[y0:y1, x0:x1] = 1; over = m.copy(); over[y0 + 3:] = 0; rim = cv2.GaussianBlur(cv2.dilate(m, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (29, 29))), (0, 0), 1.6); rim[y0 + 3:] = 0
+        STATE['who'] = card, np.maximum(inside, over), rim
+    card, face, rim = STATE['who']; H, W = face.shape; x0, y0, x1, y1 = CROP; cx, cy = (x0 + x1) / 2, (y0 + y1) / 2; at = shot.place(t); y = at[1] - .04
+    def lay(q, dx=0.0, dz=0.0): there = project(shot.camera(t), [(at[0] + dx + (a / 3 - cx) * UNIT, y, at[2] + dz - (b / 3 - cy) * UNIT) for a, b in ((0, 0), (W, 0), (W, H), (0, H))]); return cv2.warpPerspective(q, cv2.getPerspectiveTransform(np.float32([[0, 0], [W, 0], [W, H], [0, H]]), there), (WIDE, HIGH), flags=cv2.INTER_AREA)
+    k = WIDE / 1920; shade = cv2.GaussianBlur(lay(rim, .10, -.10), (0, 0), 12 * k)[..., None]; r = lay(rim)[..., None]; f = lay(face)[..., None]; q = lay(card); q = q + 14 * np.random.default_rng(int(t * RATE)).normal(0, .5, (HIGH, WIDE, 1)).astype(np.float32); p = p * (1 - .55 * shade); p = p * (1 - r) + 232 * r; return p * (1 - f) + np.clip(q, 0, 255) * f
 
 def ending(p, t):
     """The welcome, on the last chord."""
@@ -97,10 +112,12 @@ def ending(p, t):
     return paint(p, np.asarray(im, np.float32) / 255, np.float32([176, 172, 168]), .8 * S(1.6, 2.4, q))
 
 STATE = {}
-def frame(n, pictures):
+def frame(n, pictures, people=None):
     name = next(x for x, (a, b, _) in SHOTS.items() if a <= n < b); a, b, shot = SHOTS[name]; k = n - a; t = k / RATE; f = WIDE / 1920
     have = STATE.setdefault(name, sorted(int(q.stem[len(name) + 1:]) for q in pictures.glob(name + '_[0-9]*.jpg'))); near = min(have, key=lambda h: abs(h - k)); p = cv2.imread(str(pictures / f'{name}_{near:04}.jpg')).astype(np.float32); p = cv2.resize(p, (WIDE, HIGH), interpolation=cv2.INTER_LANCZOS4)
     p = np.clip(p + .40 * (p - cv2.GaussianBlur(p, (0, 0), 1.3 * f)), 0, 255); p = grade(p, n)
+    if name == 'convener': p = convener(p, shot, t, people)
+    if name == 'convener': STATE['title'] = (people / 'title.txt').read_text().strip().split('\n') if people else ('CMR HACKFEST 4.0', 'OUR CONVENER')
     p = titles(p, name, t, shot.camera, shot.T)
     if name == 'end': p = ending(p, t)
     # The camera breathes, and feels the beat while the drums play.
@@ -113,9 +130,9 @@ def frame(n, pictures):
 
 COLOUR = ['-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709']
 def block(job):
-    first, last, pictures, out = job; cv2.setNumThreads(1)
+    first, last, pictures, people, out = job; cv2.setNumThreads(1)
     w = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', f'{WIDE}x{HIGH}', '-r', str(RATE), '-i', '-', '-vf', 'scale=out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+full_chroma_int', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '8', '-pix_fmt', 'yuv420p', *COLOUR, str(out)], stdin=subprocess.PIPE)
-    for n in range(first, last): w.stdin.write(frame(n, pictures).tobytes())
+    for n in range(first, last): w.stdin.write(frame(n, pictures, people).tobytes())
     w.stdin.close(); assert w.wait() == 0; return out
 
 def music(song, out):
@@ -132,15 +149,15 @@ def music(song, out):
 def main():
     o = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     for n in ('pictures', 'song', 'out'): o.add_argument(n, type=Path)
-    o.add_argument('--from', dest='first', type=float, default=0); o.add_argument('--to', dest='last', type=float, default=FILM); o.add_argument('--still'); o.add_argument('--quality', default='17'); o.add_argument('--jobs', type=int, default=4); c = o.parse_args()
+    o.add_argument('--from', dest='first', type=float, default=0); o.add_argument('--to', dest='last', type=float, default=FILM); o.add_argument('--still'); o.add_argument('--people', type=Path); o.add_argument('--quality', default='17'); o.add_argument('--jobs', type=int, default=4); c = o.parse_args()
     with tempfile.TemporaryDirectory(dir=c.out.resolve().parent) as d:
         d = Path(d)
         if c.still:
             c.out.mkdir(exist_ok=True); times = [float(x) for x in c.still.split(',')]
             with ProcessPoolExecutor(c.jobs) as pool:
-                for t, p in zip(times, pool.map(frame, [int(t * RATE) for t in times], [c.pictures] * len(times))): cv2.imwrite(str(c.out / f'{t:06.2f}.jpg'), p, [cv2.IMWRITE_JPEG_QUALITY, 94])
+                for t, p in zip(times, pool.map(frame, [int(t * RATE) for t in times], [c.pictures] * len(times), [c.people] * len(times))): cv2.imwrite(str(c.out / f'{t:06.2f}.jpg'), p, [cv2.IMWRITE_JPEG_QUALITY, 94])
             return
-        a, b = int(c.first * RATE), round(c.last * RATE); step = 40; jobs = [(i, min(b, i + step), c.pictures, d / f'{i:05}.mp4') for i in range(a, b, step)]
+        a, b = int(c.first * RATE), round(c.last * RATE); step = 40; jobs = [(i, min(b, i + step), c.pictures, c.people, d / f'{i:05}.mp4') for i in range(a, b, step)]
         with ProcessPoolExecutor(c.jobs) as pool: parts = list(pool.map(block, jobs))
         (d / 'list').write_text(''.join(f"file '{p}'\n" for p in parts)); music(c.song, d / 'music.wav'); long = (b - a) / RATE
         subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', str(d / 'list'), '-ss', str(a / RATE), '-i', str(d / 'music.wav'), '-map', '0:v', '-map', '1:a', '-t', f'{long:.4f}', '-c:v', 'libx264', '-preset', 'medium', '-crf', c.quality, '-pix_fmt', 'yuv420p', '-profile:v', 'high', *COLOUR, '-c:a', 'aac', '-b:a', '256k', '-movflags', '+faststart', str(c.out)], check=True)

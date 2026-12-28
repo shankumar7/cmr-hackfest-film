@@ -6,7 +6,7 @@ lin = lambda c: tuple((x / 255 / 12.92 if x / 255 <= .04045 else ((x / 255 + .05
 # White card. Only the signs, the banner and what is red keep a colour.
 g = lambda v: (int(v), int(v), int(v * 1.01))
 COLOURS = dict(cream=g(214), ochre=g(176), white=g(226), floor=g(150), dark=g(26), black=(34, 34, 37), red=(186, 14, 24), crimson=(176, 18, 34), maroon=g(120), orange=(236, 92, 6), green=(104, 172, 24), leaf=g(150), leaf2=g(182), palm=g(196), navy=(14, 48, 92), blue=g(120),
-               glass=g(52), road=g(168), sand=g(190), bark=g(205), gold=g(70), wood=g(186), grey=g(196), room=g(40), wall=g(206), ink=g(40), board=g(220), seat=(232, 104, 14), sign=(24, 52, 140), pane=g(120))
+               glass=g(52), road=g(168), sand=g(190), bark=g(205), gold=g(70), wood=g(186), grey=g(196), room=g(40), wall=g(206), ink=g(40), board=g(220), seat=(232, 104, 14), sign=(24, 52, 140), pane=g(120), vine=(52, 120, 40), cream2=(232, 214, 130))
 
 class Set:
     def __init__(self, plan=9.0, plan_at=(0, 0, 0), printed=()):
