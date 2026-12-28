@@ -83,10 +83,6 @@ class Themes(Block):
     def camera(self, t): k = t / self.T; e = -1 if self.left else 1; return mix((e * .6, -4.4, 5.6), (e * 1.3, -4.0, 2.3), k), mix((e * 2.7, 0, 5.5), (e * 2.9, 0, 2.6), k), 56, e * (6 - 4 * k), mix((e * 2.8, 0, 5.4), (e * 2.9, 0, 2.6), k), .07
     def light(self, s, t): self.p.block_light(s, 1); self.windows(s, 1); hang(s, 1, t + 3)
 class Themes2(Themes): left = False
-class Banner(Block):
-    share = 1.0; exposure = .3
-    def camera(self, t): k = t / self.T; return mix((-1.5, -4.6, 1.2), (-.8, -5.0, 1.8), k), (0, 0, mix(2.6, 4.4, k)), 56, -7 + 4 * k, (0, 0, mix(2.8, 4.4, k)), .06
-    def light(self, s, t): self.p.block_light(s, 1); self.windows(s, 1); hang(s, 1, t + 1)
 
 class Old(Shot):
     """The sign of Hackfest 3.0, whole, in the dark."""
@@ -119,7 +115,7 @@ class Gallery(Shot):
     """The launch of the banner, in frames on a wall of card."""
     printed = ('road',); exposure = .1
     def build(self, p): s = p.Set(self.plan, self.plan_at, self.printed); p.gallery(s); return s
-    def camera(self, t): k = t / self.T; return mix((-6.2, -7.6, 2.0), (3.0, -8.0, 2.4), k), mix((-3.0, 0, 2.8), (1.6, 0, 2.75), k), 60, 3 - 4 * k, mix((-4.0, 0, 2.7), (2.4, 0, 2.7), k), .06
+    def camera(self, t): k = t / self.T; return mix((-6.2, -7.6, 2.0), (3.0, -8.0, 2.4), k), mix((-3.0, 0, 2.35), (1.6, 0, 2.3), k), 60, 3 - 4 * k, mix((-4.0, 0, 2.7), (2.4, 0, 2.7), k), .06
     def light(self, s, t):
         s.fill(.03, (.95, .97, 1))
         for i, x in enumerate((-5.6, 0, 5.6)): s.lamp(f'l{i}', (x - 1.2, -4.6, 5.9), (x, 0, 2.5), 330, .15, (.98, .98, 1), 56, 'SPOT')
@@ -180,7 +176,7 @@ def assemble(s, t):
 ORDER = [('table', 4, Table), ('arch', 4, Arch), ('avenue', 3, Avenue), ('tower', 2.5, Tower), ('medal', 2.5, Medal), ('block', 4, Block),
          ('unroll', 3, Unroll), ('themes', 2, Themes), ('gate', 2, None), ('push', 2, Push), ('numbers', 2, Numbers), ('drone', 2, None), ('air', 2, Air),
          ('old', 2.5, Old), ('break', 4.5, Break),
-         ('rise', 3, Rise), ('sign', 2, Sign), ('gallery', 3, Gallery), ('themes2', 2, Themes2), ('right', 2, Right), ('low', 2, Low), ('hall', 5, Hall), ('seats', 2, Seats), ('banner', 2, Banner), ('end', None, End)]
+         ('rise', 3, Rise), ('sign', 2, Sign), ('campus', 2, None), ('gallery', 3, Gallery), ('themes2', 2, Themes2), ('right', 2, Right), ('low', 2, Low), ('hall', 5, Hall), ('seats', 2, Seats), ('end', None, End)]
 SHOTS, at = {}, 0.0
 for name, bars, kind in ORDER:
     long = bars * BAR if bars else FILM - at; a, b = round(at * RATE), round((at + long) * RATE); shot = kind() if kind else None
