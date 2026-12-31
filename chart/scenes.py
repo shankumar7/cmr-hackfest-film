@@ -94,7 +94,7 @@ def hall30():
     p = Plate(7000, 4700, 41, (218, 206, 181)); t = CUT[4]; g = art('hall'); g = (g ** 1.35)[round(.10 * g.shape[0]):round(.93 * g.shape[0])]; q = 2350 * Q / g.shape[1]; g = cv2.resize(g, None, fx=q, fy=q, interpolation=cv2.INTER_AREA if q < 1 else cv2.INTER_CUBIC)
     m = Plate(2470, g.shape[0] / Q + 120, 42, (226, 216, 194)); a, b = round(60 * Q), round(60 * Q); g = g[:m.h - 2 * a, :m.w - 2 * b]; m.base[a:a + g.shape[0], b:b + g.shape[1]] *= g; p.sheet(m.base, 2350, 2350, 2470, 3.2, 13, .42, .12); p.shade = (2350, 2400)
     m2 = onpaper(1500, 2600, 43, (222, 211, 188), 1 - .7 * (1 - chart('oro', (1500, 1500, 2250, 2800), 2.))); p.sheet(m2.base, 6300, 2300, 1500, -4, 11)
-    stamp(p, 'logo_ceer', 4500, 2140, 1330, -2, beat(40) + .02, .82, seed=8)
+    stamp(p, 'logo_ceer', 4370, 2140, 1240, 3, beat(40) + .02, .82, seed=8)
     f = hills(19, 760, 7000, 4700); p.contours((800, 200, 5600, 1900), f, 17, 5, rgb(140, 84, 50), t - .1, beat(47), lambda x, y: (x - 800) / 4300, lambda x, y: smooth((1750 - y + 200 * np.sin(x / 500)) / 600) * smooth((y - 250) / 300), k=.6)
     # the headline: the paper showing through the picture
     z = Plate(7000, 4700, 41); z.base[:] = 1; z.inks = []
