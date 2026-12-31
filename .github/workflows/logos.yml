@@ -1,0 +1,80 @@
+# Draws the pictures of the silver logos. Started by hand only.
+name: Logos
+on:
+  workflow_dispatch:
+    inputs:
+      wide:
+        description: Width of the pictures
+        default: "3840"
+      samples:
+        default: "64"
+      parts:
+        description: Number of parts the work is cut into
+        default: "60"
+      only:
+        description: Numbers of parts with commas between them; empty for all
+        default: ""
+permissions: {}
+jobs:
+  cut:
+    runs-on: ubuntu-latest
+    outputs:
+      parts: ${{ steps.n.outputs.parts }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: |
+          pip install --quiet numpy==2.5.5 opencv-python-headless==5.1.0.95 shapely==2.2.0
+          cd emblems && python pieces.py art cut
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cut
+          path: emblems/cut
+          retention-days: 3
+      - id: n
+        env:
+          PARTS: ${{ inputs.parts }}
+          ONLY: ${{ inputs.only }}
+        run: python3 -c "import os; o = os.environ['ONLY']; print('parts=' + str([int(x) for x in o.split(',')] if o else list(range(int(os.environ['PARTS'])))))" >> "$GITHUB_OUTPUT"
+  draw:
+    needs: cut
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        part: ${{ fromJSON(needs.cut.outputs.parts) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/download-artifact@v4
+        with:
+          name: cut
+          path: emblems/cut
+      - run: |
+          sudo apt-get update -q && sudo apt-get install -y -q libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libxkbcommon0 libsm6 > /dev/null
+          pip install --quiet bpy==5.3.1 numpy
+      - name: Draw
+        env:
+          WIDE: ${{ inputs.wide }}
+          SAMPLES: ${{ inputs.samples }}
+          PART: ${{ matrix.part }}
+          PARTS: ${{ inputs.parts }}
+        run: |
+          cd emblems && python scene.py cut out "$PART:892:$PARTS" "wide=$WIDE" "samples=$SAMPLES" > log.txt 2>&1 || { tail -30 log.txt; exit 1; }
+          echo "$(find out -name '*.png' | wc -l) pictures in $SECONDS s"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: logos-${{ matrix.part }}
+          path: emblems/out
+          retention-days: 5
