@@ -98,9 +98,9 @@ def hall30():
     f = hills(19, 760, 7000, 4700); p.contours((800, 200, 5600, 1900), f, 17, 5, rgb(140, 84, 50), t - .1, beat(47), lambda x, y: (x - 800) / 4300, lambda x, y: smooth((1750 - y + 200 * np.sin(x / 500)) / 600) * smooth((y - 250) / 300), k=.6)
     # the headline: the paper showing through the picture
     z = Plate(7000, 4700, 41); z.base[:] = 1; z.inks = []
-    for i, l in enumerate(('One Hall', 'One Campus', 'Prizes Up To Two Lakh')): z.text(l, 2350 + i * 10, 2230 + i * 190, 178, 'head', np.zeros(3, f32), beat(41 + i), anchor='m', angle=-3.2, k=1., worn=.18, soft=.18)
+    for i, l in enumerate(('One Hall', 'One Campus', 'Prizes Up To Two Lakh')): z.text(l, 2350 + i * 10, 2230 + i * 190, 178, 'head', np.zeros(3, f32), beat(41 + i), anchor='m', angle=3.2, k=1., worn=.18, soft=.18)
     p.light = z.inks
-    return p, [(t - .2, 3130, 2330, 4250, -4.6, 28), (t + 1.6, 3190, 2320, 4150, -3.0, 27), (CUT[5] + .3, 3330, 2300, 3900, 0, 26)], [(0, 0), (60, 0)], 50, []
+    return p, [(t - .2, 3130, 2330, 4250, -4.6, 28), (t + 1.6, 3190, 2320, 4150, -3.0, 27), (CUT[5] + .3, 3180, 2300, 3980, -1, 26)], [(0, 0), (60, 0)], 50, []
 def photo(p, name, cx, cy, width, angle, border=55, seed=60, tint=(231, 223, 205), lift=13):
     "A printed photo with its white edge, glued on. Returns its height."
     g = art(name); q = (width - 2 * border) * Q / g.shape[1]; g = cv2.resize(g, None, fx=q, fy=q, interpolation=cv2.INTER_AREA if q < 1 else cv2.INTER_CUBIC); m = Plate(width, g.shape[0] / Q + 2 * border, seed, tint); a = round(border * Q); g = g[:m.h - 2 * a, :m.w - 2 * a]; m.base[a:a + g.shape[0], a:a + g.shape[1]] *= np.clip(g, 0, 1); p.sheet(m.base, cx, cy, width, angle, lift, .42, .12); return m.h / Q
@@ -114,28 +114,28 @@ def two20():
     p = Plate(7600, 4700, 71, (221, 210, 186)); t = CUT[2]
     m = onpaper(1500, 2300, 72, (224, 214, 192), 1 - .7 * (1 - chart('hyd', (3300, 900, 4200, 2300), 1.6))); p.sheet(m.base, 640, 3300, 1500, 4, 10); p.fold(0, 3560, 7600, 3480, .5)
     photo(p, 'two_lamp', 5480, 1480, 1560, 3.5, seed=73); photo(p, 'two_rangoli', 5560, 2700, 1660, -3, seed=74); photo(p, 'two_work', 3200, 2280, 2620, 1.6, seed=75)
-    k = rgb(38, 35, 38); p.text('CMR Hackfest 2.0', 3150, 1290, 270, 'head', k, beat(19) + .02, step=.03, anchor='m', angle=-1.6, worn=.3); p.text('31 JANUARY & 1 FEBRUARY 2025', 3160, 1450, 82, 'bodyb', k, beat(22), step=.012, space=10, anchor='m', angle=-1.6)
-    p.stroke([[1950, 1530], [4400, 1462]], 5, k, beat(22), beat(24), k=.8)
+    k = rgb(38, 35, 38); p.text('CMR Hackfest 2.0', 3150, 1290, 270, 'head', k, beat(19) + .02, step=.03, anchor='m', angle=1.6, worn=.3); p.text('31 JANUARY & 1 FEBRUARY 2025', 3160, 1450, 82, 'bodyb', k, beat(22), step=.012, space=10, anchor='m', angle=1.6)
+    p.stroke([[1950, 1552], [4400, 1484]], 5, k, beat(22), beat(24), k=.8)
     f = hills(27, 720, 7600, 4700); p.contours((600, 200, 6900, 4300), f, 16, 5, SEPIA, t, beat(29), lambda x, y: (x - 700) / 5800, lambda x, y: smooth((np.abs(y - 2250) - 1000) / 350), k=.55)
-    light(p, [('110 Teams, 507 Students', 3230, 2640, 172, beat(25), -1.6)])
+    light(p, [('110 Teams, 507 Students', 3230, 2640, 172, beat(25), 1.6)])
     return p, [(t - .3, 2950, 1880, 3500, -5, 27), (beat(25), 3500, 2010, 4000, -2, 28), (CUT[3] + .3, 3930, 2080, 4300, 1.5, 27)], [(0, 0), (60, 0)], 60, []
 def rise40():
     "The launch: balloons carry the name up."
     p = Plate(6800, 5200, 81, (223, 213, 190)); t = CUT[5]; h = photo(p, 'launch_rise', 3300, 2850, 3000, -1.8, seed=82); k = rgb(38, 35, 38)
-    p.text('CMR Hackfest 4.0 Takes Off', 3270, 1470, 236, 'head', k, beat(49) + .02, step=.024, anchor='m', angle=1.8, worn=.3); p.text('THE BANNER LAUNCH, 14 DECEMBER 2026', 3280, 1620, 78, 'bodyb', k, beat(52), step=.012, space=9, anchor='m', angle=1.8)
+    p.text('CMR Hackfest 4.0 Takes Off', 3270, 1470, 236, 'head', k, beat(49) + .02, step=.024, anchor='m', angle=-1.8, worn=.3); p.text('THE BANNER LAUNCH, 14 DECEMBER 2026', 3280, 1620, 78, 'bodyb', k, beat(52), step=.012, space=9, anchor='m', angle=-1.8)
     f = hills(33, 700, 6800, 5200); p.contours((300, 500, 6500, 4900), f, 16, 5, SEPIA, t, beat(57), lambda x, y: (4900 - y) / 4200, lambda x, y: smooth((np.abs(x - 3300) - 1650) / 260), k=.6)
     return p, [(t - .3, 3300, 2980, 3000, 6, 30), (beat(52), 3300, 2520, 3500, 3, 30), (CUT[6] + .3, 3300, 2280, 3850, -1.5, 27)], [(0, 0), (60, 0)], 70, []
 def banner40():
     "The banner on the building; the camera climbs it."
     p = Plate(7000, 5600, 91, (220, 209, 186)); t = CUT[6]; photo(p, 'launch_banner', 4500, 2850, 1900, 2.2, seed=92); photo(p, 'launch_all', 2420, 3050, 2250, -2.4, seed=93)
-    k = rgb(38, 35, 38); p.text('The Banner', 2380, 1590, 250, 'head', k, beat(59), step=.03, anchor='m', angle=2.4, worn=.3); p.text('Goes Up', 2370, 1870, 250, 'head', k, beat(61), step=.03, anchor='m', angle=2.4, worn=.3)
+    k = rgb(38, 35, 38); p.text('The Banner', 2380, 1590, 250, 'head', k, beat(59), step=.03, anchor='m', angle=-2.4, worn=.3); p.text('Goes Up', 2370, 1870, 250, 'head', k, beat(61), step=.03, anchor='m', angle=-2.4, worn=.3)
     f = hills(39, 740, 7000, 5600); p.contours((300, 500, 6800, 5200), f, 16, 5, SEPIA, t, beat(66), lambda x, y: (x - 300) / 6300, lambda x, y: smooth((np.abs(y - 2850) - 1250) / 300), k=.55)
-    return p, [(t - .3, 3300, 2960, 3500, -4, 30), (beat(61), 3420, 2660, 3800, -1.5, 30), (CUT[7] + .3, 3640, 2420, 3700, 2.5, 28)], [(0, 0), (60, 0)], 70, []
+    return p, [(t - .3, 3300, 2960, 3500, -4, 30), (beat(61), 3420, 2660, 3800, -1.5, 30), (CUT[7] + .3, 3480, 2420, 3760, 2, 28)], [(0, 0), (60, 0)], 70, []
 def team40():
     "The team under the banner, in the confetti; the days of the fest."
     p = Plate(6600, 4700, 101, (223, 213, 190)); t = CUT[7]; photo(p, 'launch_team', 3300, 2350, 3500, 1.2, seed=102)
     f = hills(45, 700, 6600, 4700); p.contours((200, 200, 6400, 4500), f, 16, 5, SEPIA, t, beat(74), lambda x, y: (x - 200) / 6200, lambda x, y: smooth((np.maximum(np.abs(x - 3300) - 1750, (np.abs(y - 2350) - 1250) * 1.2)) / 260), k=.6)
-    light(p, [('8 & 9 January 2027', 3290, 3490, 230, beat(70), -1.2)])
+    light(p, [('8 & 9 January 2027', 3290, 3490, 230, beat(70), 1.2)])
     return p, [(t - .3, 3250, 2500, 3300, -3, 26), (CUT[8] + .3, 3330, 2480, 4100, 2, 26)], [(0, 0), (60, 0)], 70, []
 def spline(P, n=26):
     P = np.array(P, float); P = np.vstack([2 * P[0] - P[1], P, 2 * P[-1] - P[-2]]); o = []
