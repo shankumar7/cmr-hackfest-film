@@ -17,6 +17,9 @@ on:
       only:
         description: Numbers of parts with commas between them; empty for all
         default: ""
+      frames:
+        description: Or the pictures themselves, as 777,837;778,838 (one machine for each group)
+        default: ""
 permissions: {}
 jobs:
   cut:
@@ -42,14 +45,15 @@ jobs:
         env:
           PARTS: ${{ inputs.parts }}
           ONLY: ${{ inputs.only }}
-        run: python3 -c "import os; o = os.environ['ONLY']; print('parts=' + str([int(x) for x in o.split(',')] if o else list(range(int(os.environ['PARTS'])))))" >> "$GITHUB_OUTPUT"
+          FRAMES: ${{ inputs.frames }}
+        run: python3 -c "import os, json; o, g = os.environ['ONLY'], os.environ['FRAMES']; print('parts=' + json.dumps([','.join(str(int(x)) for x in a.split(',')) for a in g.split(';')] if g else [int(x) for x in o.split(',')] if o else list(range(int(os.environ['PARTS'])))))" >> "$GITHUB_OUTPUT"
   draw:
     needs: cut
     runs-on: ubuntu-latest
     timeout-minutes: 350
     strategy:
       fail-fast: false
-      max-parallel: 20
+      max-parallel: 60
       matrix:
         part: ${{ fromJSON(needs.cut.outputs.parts) }}
     steps:
@@ -73,8 +77,10 @@ jobs:
           LOOK: ${{ inputs.look }}
           PART: ${{ matrix.part }}
           PARTS: ${{ inputs.parts }}
+          FRAMES: ${{ inputs.frames }}
         run: |
-          cd emblems && python scene.py cut out "$PART:892:$PARTS" "wide=$WIDE" "samples=$SAMPLES" "look=$LOOK" > log.txt 2>&1 || { tail -30 log.txt; exit 1; }
+          [ -n "$FRAMES" ] && todo="$PART" || todo="$PART:892:$PARTS"
+          cd emblems && python scene.py cut out "$todo" "wide=$WIDE" "samples=$SAMPLES" "look=$LOOK" > log.txt 2>&1 || { tail -30 log.txt; exit 1; }
           echo "$(find out -name '*.png' | wc -l) pictures in $SECONDS s"
       - uses: actions/upload-artifact@v4
         if: always()
