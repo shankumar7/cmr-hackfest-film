@@ -52,3 +52,13 @@ def logo(name, ink, keep=1., out=None):
     save(out or 'logo_' + name, 1 - m * (1 - c) * keep)
 logo('cmrcet', (.11, .15, .30)); logo('college', (.11, .15, .30)); logo('ceer', (.10, .17, .36)); logo('hack', (.12, .11, .10))
 a = cv2.imread(L + '25.png', -1).astype(np.float32) / 255; save('logo_25', 1 - a[..., 3:] * (1 - a[..., :3]))
+# Hackfest 2.0, from the college's report, in brown; and the launch of the 4.0 banner, in the faded colours of an old magazine.
+def sepia(name, n, box, w, gamma=.8, p=7.6):
+    a = sharp(grey(S + 'report/p-00%d.jpg' % n, w, box), 5, .8); save(name, two(halftone(tone(a, 1, 98.8, gamma), p), (.15, .115, .085), (.95, .93, .87)))
+sepia('two_work', 4, (300, 40, 1280, 535), 2300, .85); sepia('two_rangoli', 3, (0, 130, 721, 560), 1500, .95); sepia('two_lamp', 2, (0, 150, 576, 480), 1500, .62)
+def colour(name, n, box, w, p=6.4):
+    a = cv2.imread(f'{S}banner/{n}.jpg'); a = a[int(box[1] * a.shape[0]):int(box[3] * a.shape[0]), int(box[0] * a.shape[1]):int(box[2] * a.shape[1])]; k = w / a.shape[1]; a = cv2.resize(a, None, fx=k, fy=k, interpolation=cv2.INTER_AREA if k < 1 else cv2.INTER_CUBIC).astype(np.float32) / 255
+    a = np.clip(a + .5 * (a - cv2.GaussianBlur(a, (0, 0), 3)), 0, 1); l = cv2.cvtColor(a, 6); lo, hi = np.percentile(l, [1, 98.5]); a = np.clip((a - lo) / (hi - lo), 0, 1).astype(np.float32) ** .86; l = cv2.cvtColor(a, 6)[..., None]
+    a = l + (a - l) * .80; d = halftone(l[..., 0], p, mix=1.)[..., None]; a = a * (.80 + .20 * d) + .05 * d * l            # a light screen of dots
+    a = np.array([.13, .125, .15], np.float32) + a * (np.array([.86, .93, .95], np.float32) - np.array([.13, .125, .15], np.float32)); save(name, a); print(name, a.shape)
+colour('launch_rise', 'rise', (.02, .03, .98, .97), 2700); colour('launch_all', 'all', (0, 0, 1, .92), 2000); colour('launch_banner', 'banner', (.10, .05, .98, .955), 1700); colour('launch_team', 'team', (.08, .0, .98, .96), 2700)

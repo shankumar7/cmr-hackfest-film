@@ -2,8 +2,8 @@
 import sys, os, functools, cv2, numpy as np
 from ink import *
 from scipy.interpolate import PchipInterpolator
-FPS, N = 30, 688; beat = lambda n: .21 + .3725 * n
-CUT = [0, beat(11), beat(18), beat(26), beat(35), beat(40), beat(54)]
+FPS, N = 30, 1192; beat = lambda n: .21 + .3725 * n
+CUT = [0] + [beat(n) for n in (11, 19, 31, 40, 49, 58, 67, 76, 82, 99)]          # map, college, 2.0, the clipping, the hall, three of the launch, the hand, the title; then black
 INK, SEPIA, RED, BLUE, OCHRE = rgb(52, 44, 38), rgb(120, 82, 48), rgb(192, 62, 44), rgb(34, 96, 116), rgb(214, 120, 62)
 art = lambda n: cv2.imread(f'art/{n}.png').astype(f32) / 255
 def chart(name, box, scale, warm=1.):
@@ -20,7 +20,6 @@ def hills(seed, size, w, h):
     return lambda x, y: sum(k * np.exp(-((x - a) ** 2 + (y - c) ** 2) / (2 * s * s)) for a, c, s, k in b)
 def stamp(p, name, cx, cy, width, angle, t, k=.86, worn=.4, seed=3, soft=.22):
     b, x, y = p.place(art(name), cx, cy, width, angle); h, w = b.shape[:2]; m = k * (1 - worn * np.clip(.42 + .7 * noise(w, h, 70 * Q, seed, 5, .75), 0, 1)); p.inks.append(Ink(x, y, m, None if t is None else t + .22 * np.clip(.5 + .5 * noise(w, h, 260 * Q, seed + 1, 3), 0, 1), soft, b))
-
 def one():
     "The chart of the Deccan; the needle rests on Kandlakoya, next to Medchal."
     p = Plate(6800, 4700, 11); K = np.array([1100 + (2682 - 1100) * 1.6, 60 + (2252 - 800) * 1.6])
@@ -58,7 +57,7 @@ def two():
     f = hills(8, 760, 6600, 4400); p.contours((900, 900, 3300, 3700), f, 17, 5, SEPIA, t - .1, beat(17), lambda x, y: (x - 1100) / 2000, lambda x, y: smooth((x - 1150) / 300) * smooth((2950 - x + 260 * np.sin(y / 330)) / 500) * smooth((y - 1000) / 500) * smooth((3600 - y) / 500) * (1 - smooth(1.7 - np.hypot((x - X) / 1150, (y - Y - 80) / 560))), k=.72)
     p.contours((4300, 600, 5800, 3500), hills(9, 620, 6600, 4400), 14, 4.2, SEPIA, beat(13), beat(18), lambda x, y: (5500 - x) / 1300, lambda x, y: smooth((x - 4750) / 300) * smooth((y - 700) / 400) * smooth((3400 - y) / 500) * smooth((5700 - x) / 300), k=.5)
     return p, [(t - .3, X - 300, Y + 190, 3000, -5, 22), (t + .9, X - 210, Y + 200, 3230, -2.6, 21), (7.2, X + 20, Y + 215, 3700, 1.6, 19)], [(0, 0), (9, 0)], 130, []
-STORY = """KANDLAKOYA, HYDERABAD. CMR College of Engineering & Technology held CMR Hackfest 3.0 on its campus on the ninth and tenth of January 2026. The clock was set at thirty-six hours. Teams of three to six engineering students were invited, from any branch and any college. | Ready-made projects were not allowed. Teams could bring components only, and had to build everything before the clock ran out. | The problems came under themes that included health, agriculture, clean and renewable energy, transport and logistics, smart education, generative AI, robotics and drones, the Internet of Things, and open innovation. | The prize pool stood at up to two lakh rupees, with one lakh for the winner. A jury from industry and from academic life was to judge the work. | The next chapter, CMR Hackfest 4.0, opens on the eighth of January 2027."""
+STORY = """KANDLAKOYA, HYDERABAD. CMR College of Engineering & Technology held CMR Hackfest 3.0 on its campus on the ninth and tenth of January 2026. The clock was set at thirty-six hours. Teams of three to six engineering students were invited, from any branch and any college. | Ready-made projects were not allowed. Teams could bring components only, and had to build everything before the clock ran out. | The prize pool stood at up to two lakh rupees, with one lakh for the winner. A jury from industry and from academic life was to judge the work. | The next chapter, CMR Hackfest 4.0, opens on the eighth of January 2027."""
 def column(p, words, x, y, w, size, lead):
     "Sets a justified column of small print."
     z = 3; f = ImageFont.truetype('fonts/body.ttf', max(int(size * Q * z), 6)); W_, lines = w * Q * z, []
@@ -76,7 +75,7 @@ def column(p, words, x, y, w, size, lead):
     a = cv2.resize(blur(np.asarray(im).astype(f32) / 255, 1.), None, fx=1 / z, fy=1 / z, interpolation=cv2.INTER_AREA); X, Y = round(x * Q), round(y * Q); a = a[:p.h - Y, :p.w - X]; hh, ww = a.shape
     p.base[Y:Y + hh, X:X + ww] *= 1 - (np.clip(a * 1.15, 0, 1) * (.92 - .25 * np.clip(noise(ww, hh, 50 * Q, 3, 4), 0, 1)))[..., None] * (1 - rgb(44, 42, 48)); return len(lines) * lead
 def rule(p, x0, y, x1, w): p.base[round(y * Q):max(round((y + w) * Q), round(y * Q) + 1), round(x0 * Q):round(x1 * Q)] *= .3
-def three():
+def clip30():
     "A clipping about Hackfest 3.0, under the marks of the college and its 25 years."
     p = Plate(6900, 4700, 31, (222, 211, 187)); m = onpaper(1700, 3000, 32, (224, 214, 192), 1 - .75 * (1 - chart('hyd', (3300, 1900, 4360, 3770), 1.6))); p.sheet(m.base, 700, 2900, 1700, 4, 10)
     c = Plate(3500, 2320, 33, (229, 220, 197)); k = rgb(38, 35, 38); rule(c, 60, 50, 3440, 7); rule(c, 60, 64, 3440, 2.5); c.text('HYDERABAD, JANUARY 9 & 10, 2026', 70, 120, 44, 'bodyb', k, space=2); c.text('NATIONAL LEVEL HACKATHON', 3430, 120, 44, 'bodyb', k, space=2, anchor='r'); rule(c, 60, 142, 3440, 2.5)
@@ -85,27 +84,59 @@ def three():
     rule(c, 420, 700, 700, 3); n = column(c, STORY, 80, 720, 960, 40, 48.5); print('column', n)
     s = art('stage'); s = s[round(.09 * s.shape[0]):round(.795 * s.shape[0])]; q = 2300 * Q / s.shape[1]; s = cv2.resize(s, None, fx=q, fy=q, interpolation=cv2.INTER_AREA if q < 1 else cv2.INTER_CUBIC); y0, x0 = round(500 * Q), round(1130 * Q); s = s[:c.h - y0, :c.w - x0]; c.base[y0:y0 + s.shape[0], x0:x0 + s.shape[1]] = np.clip(c.base[y0:y0 + s.shape[0], x0:x0 + s.shape[1]] * (s * .97 + .03), 0, 1)
     c.text('On stage at CMR Hackfest 3.0.', 1130, 1490, 46, 'ital', k); c.text('The screen: 36 hours, national level, a prize pool of two lakh rupees.', 1130, 1552, 46, 'ital', k)
-    c.fold(1750, 0, 1770, 2320, .35); p.sheet(c.base, 3800, 2690, 3500, 2.2, 13, .4, .12); t = CUT[2]
+    c.fold(1750, 0, 1770, 2320, .35); p.sheet(c.base, 3800, 2690, 3500, 2.2, 13, .4, .12); t = CUT[3]
     p.stroke([[1300, 330], [6900, 130]], 7, INK, 0, .1, k=.6); p.stroke([[1300, 372], [6900, 172]], 2.5, INK, 0, .1, k=.6)
-    stamp(p, 'logo_25', 3060, 960, 860, 2.6, beat(18) - .05, .84); stamp(p, 'logo_college', 4530, 905, 790, 2.4, beat(20), .80, seed=6)
-    f = hills(14, 700, 6900, 4700); p.contours((300, 300, 3700, 3300), f, 18, 5, SEPIA, t, beat(25), lambda x, y: (x - 300) / 2600 * .7 + (y - 300) / 3000 * .3, lambda x, y: smooth((2700 - x + 300 * np.sin(y / 400)) / 700) * smooth((x - 400) / 400) * smooth((3000 - y) / 700), k=.62)
-    return p, [(t - .2, 3560, 1700, 4150, 6.0, 32), (beat(22), 3680, 1760, 4180, 4.2, 32), (10.2, 3800, 1850, 4080, 2.8, 31)], [(0, 0), (12, 0)], 50, []
-def four():
-    "The hall of Hackfest 3.0, and the themes its teams worked on."
-    p = Plate(7000, 4700, 41, (218, 206, 181)); t = CUT[3]; g = art('hall'); g = (g ** 1.35)[round(.10 * g.shape[0]):round(.93 * g.shape[0])]; q = 2350 * Q / g.shape[1]; g = cv2.resize(g, None, fx=q, fy=q, interpolation=cv2.INTER_AREA if q < 1 else cv2.INTER_CUBIC)
+    stamp(p, 'logo_25', 3060, 960, 860, 2.6, beat(31) - .05, .84); stamp(p, 'logo_college', 4530, 905, 790, 2.4, beat(33), .80, seed=6)
+    f = hills(14, 700, 6900, 4700); p.contours((300, 300, 3700, 3300), f, 18, 5, SEPIA, t, beat(38), lambda x, y: (x - 300) / 2600 * .7 + (y - 300) / 3000 * .3, lambda x, y: smooth((2700 - x + 300 * np.sin(y / 400)) / 700) * smooth((x - 400) / 400) * smooth((3000 - y) / 700), k=.62)
+    return p, [(t - .2, 3560, 1700, 4150, 6.0, 32), (beat(35), 3680, 1760, 4180, 4.2, 32), (CUT[4] + .3, 3800, 1850, 4080, 2.8, 31)], [(0, 0), (60, 0)], 50, []
+def hall30():
+    "The hall of Hackfest 3.0, and the mark of CEER."
+    p = Plate(7000, 4700, 41, (218, 206, 181)); t = CUT[4]; g = art('hall'); g = (g ** 1.35)[round(.10 * g.shape[0]):round(.93 * g.shape[0])]; q = 2350 * Q / g.shape[1]; g = cv2.resize(g, None, fx=q, fy=q, interpolation=cv2.INTER_AREA if q < 1 else cv2.INTER_CUBIC)
     m = Plate(2470, g.shape[0] / Q + 120, 42, (226, 216, 194)); a, b = round(60 * Q), round(60 * Q); g = g[:m.h - 2 * a, :m.w - 2 * b]; m.base[a:a + g.shape[0], b:b + g.shape[1]] *= g; p.sheet(m.base, 2350, 2350, 2470, 3.2, 13, .42, .12); p.shade = (2350, 2400)
     m2 = onpaper(1500, 2600, 43, (222, 211, 188), 1 - .7 * (1 - chart('oro', (1500, 1500, 2250, 2800), 2.))); p.sheet(m2.base, 6300, 2300, 1500, -4, 11)
-    stamp(p, 'logo_ceer', 2700, 1010, 1180, 2, beat(26) + .02, .82, seed=8)
-    f = hills(19, 760, 7000, 4700); p.contours((800, 200, 5600, 1900), f, 17, 5, rgb(140, 84, 50), t - .1, beat(33), lambda x, y: (x - 800) / 4300, lambda x, y: smooth((1750 - y + 200 * np.sin(x / 500)) / 600) * smooth((y - 250) / 300), k=.6)
+    stamp(p, 'logo_ceer', 4500, 2140, 1330, -2, beat(40) + .02, .82, seed=8)
+    f = hills(19, 760, 7000, 4700); p.contours((800, 200, 5600, 1900), f, 17, 5, rgb(140, 84, 50), t - .1, beat(47), lambda x, y: (x - 800) / 4300, lambda x, y: smooth((1750 - y + 200 * np.sin(x / 500)) / 600) * smooth((y - 250) / 300), k=.6)
     # the headline: the paper showing through the picture
     z = Plate(7000, 4700, 41); z.base[:] = 1; z.inks = []
-    for i, l in enumerate(('Thirty-Six Hours', 'One Campus', 'Prizes Up To Two Lakh')): z.text(l, 2350 + i * 10, 2230 + i * 190, 178, 'head', np.zeros(3, f32), beat(27 + i), anchor='m', angle=-3.2, k=1., worn=.18, soft=.18)
+    for i, l in enumerate(('One Hall', 'One Campus', 'Prizes Up To Two Lakh')): z.text(l, 2350 + i * 10, 2230 + i * 190, 178, 'head', np.zeros(3, f32), beat(41 + i), anchor='m', angle=-3.2, k=1., worn=.18, soft=.18)
     p.light = z.inks
-    c = Plate(1360, 1700, 44, (229, 220, 197)); k = rgb(38, 35, 38); rule(c, 60, 60, 1300, 7); rule(c, 60, 74, 1300, 2.5); c.text('The Themes', 680, 232, 168, 'head', k, anchor='m'); rule(c, 60, 290, 1300, 3); rule(c, 60, 1636, 1300, 2.5); rule(c, 60, 1646, 1300, 7); p.sheet(c.base, 4400, 2290, 1360, -2.4, 13, .42, .12)
-    ca, sa = np.cos(np.radians(2.4)), np.sin(np.radians(2.4))
-    for i, l in enumerate(('Health', 'Agriculture', 'Clean Energy', 'Smart Education', 'Generative AI', 'Robotics & Drones', 'Internet of Things', 'Open Innovation')):
-        u, v = 0, 425 + i * 156 - 850; p.text(l, 4400 + u * ca - v * sa, 2290 + u * sa + v * ca, 112, 'body', k, beat(27 + i * .75), anchor='m', angle=2.4, soft=.16, worn=.2, step=.008)
-    return p, [(t - .2, 2960, 2010, 4450, -4.6, 28), (beat(30), 3060, 2020, 4380, -3.0, 27), (13.6, 3330, 2060, 4180, 0, 26)], [(0, 0), (15, 0)], 50, []
+    return p, [(t - .2, 3130, 2330, 4250, -4.6, 28), (t + 1.6, 3190, 2320, 4150, -3.0, 27), (CUT[5] + .3, 3330, 2300, 3900, 0, 26)], [(0, 0), (60, 0)], 50, []
+def photo(p, name, cx, cy, width, angle, border=55, seed=60, tint=(231, 223, 205), lift=13):
+    "A printed photo with its white edge, glued on. Returns its height."
+    g = art(name); q = (width - 2 * border) * Q / g.shape[1]; g = cv2.resize(g, None, fx=q, fy=q, interpolation=cv2.INTER_AREA if q < 1 else cv2.INTER_CUBIC); m = Plate(width, g.shape[0] / Q + 2 * border, seed, tint); a = round(border * Q); g = g[:m.h - 2 * a, :m.w - 2 * a]; m.base[a:a + g.shape[0], a:a + g.shape[1]] *= np.clip(g, 0, 1); p.sheet(m.base, cx, cy, width, angle, lift, .42, .12); return m.h / Q
+def light(p, lines, seed=41):
+    "Pale headline on a photo: (words, x, y, size, when, angle)."
+    z = Plate(p.w / Q, p.h / Q, seed); z.base[:] = 1; z.inks = []
+    for w, x, y, size, t, ang in lines: z.text(w, x, y, size, 'head', np.zeros(3, f32), t, anchor='m', angle=ang, k=1., worn=.18, soft=.18)
+    p.light = z.inks
+def two20():
+    "Hackfest 2.0: the teams at work, the rangoli, the lamp. Photos from the college's own report."
+    p = Plate(7600, 4700, 71, (221, 210, 186)); t = CUT[2]
+    m = onpaper(1500, 2300, 72, (224, 214, 192), 1 - .7 * (1 - chart('hyd', (3300, 900, 4200, 2300), 1.6))); p.sheet(m.base, 640, 3300, 1500, 4, 10); p.fold(0, 3560, 7600, 3480, .5)
+    photo(p, 'two_lamp', 5480, 1480, 1560, 3.5, seed=73); photo(p, 'two_rangoli', 5560, 2700, 1660, -3, seed=74); photo(p, 'two_work', 3200, 2280, 2620, 1.6, seed=75)
+    k = rgb(38, 35, 38); p.text('CMR Hackfest 2.0', 3150, 1290, 270, 'head', k, beat(19) + .02, step=.03, anchor='m', angle=-1.6, worn=.3); p.text('31 JANUARY & 1 FEBRUARY 2025', 3160, 1450, 82, 'bodyb', k, beat(22), step=.012, space=10, anchor='m', angle=-1.6)
+    p.stroke([[1950, 1530], [4400, 1462]], 5, k, beat(22), beat(24), k=.8)
+    f = hills(27, 720, 7600, 4700); p.contours((600, 200, 6900, 4300), f, 16, 5, SEPIA, t, beat(29), lambda x, y: (x - 700) / 5800, lambda x, y: smooth((np.abs(y - 2250) - 1000) / 350), k=.55)
+    light(p, [('110 Teams, 507 Students', 3230, 2640, 172, beat(25), -1.6)])
+    return p, [(t - .3, 2950, 1880, 3500, -5, 27), (beat(25), 3500, 2010, 4000, -2, 28), (CUT[3] + .3, 3930, 2080, 4300, 1.5, 27)], [(0, 0), (60, 0)], 60, []
+def rise40():
+    "The launch: balloons carry the name up."
+    p = Plate(6800, 5200, 81, (223, 213, 190)); t = CUT[5]; h = photo(p, 'launch_rise', 3300, 2850, 3000, -1.8, seed=82); k = rgb(38, 35, 38)
+    p.text('CMR Hackfest 4.0 Takes Off', 3270, 1470, 236, 'head', k, beat(49) + .02, step=.024, anchor='m', angle=1.8, worn=.3); p.text('THE BANNER LAUNCH, 14 DECEMBER 2026', 3280, 1620, 78, 'bodyb', k, beat(52), step=.012, space=9, anchor='m', angle=1.8)
+    f = hills(33, 700, 6800, 5200); p.contours((300, 500, 6500, 4900), f, 16, 5, SEPIA, t, beat(57), lambda x, y: (4900 - y) / 4200, lambda x, y: smooth((np.abs(x - 3300) - 1650) / 260), k=.6)
+    return p, [(t - .3, 3300, 2980, 3000, 6, 30), (beat(52), 3300, 2520, 3500, 3, 30), (CUT[6] + .3, 3300, 2280, 3850, -1.5, 27)], [(0, 0), (60, 0)], 70, []
+def banner40():
+    "The banner on the building; the camera climbs it."
+    p = Plate(7000, 5600, 91, (220, 209, 186)); t = CUT[6]; photo(p, 'launch_banner', 4500, 2850, 1900, 2.2, seed=92); photo(p, 'launch_all', 2420, 3050, 2250, -2.4, seed=93)
+    k = rgb(38, 35, 38); p.text('The Banner', 2380, 1590, 250, 'head', k, beat(59), step=.03, anchor='m', angle=2.4, worn=.3); p.text('Goes Up', 2370, 1870, 250, 'head', k, beat(61), step=.03, anchor='m', angle=2.4, worn=.3)
+    f = hills(39, 740, 7000, 5600); p.contours((300, 500, 6800, 5200), f, 16, 5, SEPIA, t, beat(66), lambda x, y: (x - 300) / 6300, lambda x, y: smooth((np.abs(y - 2850) - 1250) / 300), k=.55)
+    return p, [(t - .3, 3300, 2960, 3500, -4, 30), (beat(61), 3420, 2660, 3800, -1.5, 30), (CUT[7] + .3, 3640, 2420, 3700, 2.5, 28)], [(0, 0), (60, 0)], 70, []
+def team40():
+    "The team under the banner, in the confetti; the days of the fest."
+    p = Plate(6600, 4700, 101, (223, 213, 190)); t = CUT[7]; photo(p, 'launch_team', 3300, 2350, 3500, 1.2, seed=102)
+    f = hills(45, 700, 6600, 4700); p.contours((200, 200, 6400, 4500), f, 16, 5, SEPIA, t, beat(74), lambda x, y: (x - 200) / 6200, lambda x, y: smooth((np.maximum(np.abs(x - 3300) - 1750, (np.abs(y - 2350) - 1250) * 1.2)) / 260), k=.6)
+    light(p, [('8 & 9 January 2027', 3290, 3490, 230, beat(70), -1.2)])
+    return p, [(t - .3, 3250, 2500, 3300, -3, 26), (CUT[8] + .3, 3330, 2480, 4100, 2, 26)], [(0, 0), (60, 0)], 70, []
 def spline(P, n=26):
     P = np.array(P, float); P = np.vstack([2 * P[0] - P[1], P, 2 * P[-1] - P[-2]]); o = []
     for i in range(1, len(P) - 2):
@@ -123,18 +154,18 @@ def five():
     "CMR by hand, then the title."
     p = Plate(5600, 3900, 51, (221, 210, 186)); X, Y = 2800, 1950; w = 470; x0 = X - 1095; base = Y + 118
     # the mark of Hackfest is the H of the word: [H]ACKFEST 4.0
-    hw = 372; hh = hw * 2243 / 2400; stamp(p, 'logo_hack', x0 + 20, base - hh / 2 + 3, hw, 0, beat(40) + .05, .95, .14, soft=.3); L = x0 + 20 + hw / 2 - 8
-    a = p.text('ACKFEST', L, base, 326, 'flare', INK, beat(40) + .12, step=.075, space=10, soft=.34, bleed=.26, worn=.15, grain=5, k=.96, widen=1.16, slant=.05)
-    b = p.text('4.0', L + a + 140, base, 326, 'flare', RED, beat(42), step=.075, space=8, soft=.3, bleed=.26, worn=.14, grain=5, k=.95, widen=1.16, slant=.05); print('title from', x0 - 240, 'to', L + a + 140 + b)
-    s = 270; o = np.array([L + 60, Y - 430]); T0, T1 = CUT[4] + .02, CUT[5] - .12; strokes = [spline(q) for c in PEN for q in c]; ln = [np.hypot(*np.diff(q, axis=0).T).sum() + .12 for q in strokes]; tt = T0 + (T1 - T0) * np.r_[0, np.cumsum(ln)] / sum(ln); r = np.array([[np.cos(.10), np.sin(.10)], [-np.sin(.10), np.cos(.10)]])
+    hw = 372; hh = hw * 2243 / 2400; stamp(p, 'logo_hack', x0 + 20, base - hh / 2 + 3, hw, 0, beat(82) + .05, .95, .14, soft=.3); L = x0 + 20 + hw / 2 - 8
+    a = p.text('ACKFEST', L, base, 326, 'flare', INK, beat(82) + .12, step=.075, space=10, soft=.34, bleed=.26, worn=.15, grain=5, k=.96, widen=1.16, slant=.05)
+    b = p.text('4.0', L + a + 140, base, 326, 'flare', RED, beat(84), step=.075, space=8, soft=.3, bleed=.26, worn=.14, grain=5, k=.95, widen=1.16, slant=.05); print('title from', x0 - 240, 'to', L + a + 140 + b)
+    s = 270; o = np.array([L + 60, Y - 430]); T0, T1 = CUT[8] + .02, CUT[9] - .12; strokes = [spline(q) for c in PEN for q in c]; ln = [np.hypot(*np.diff(q, axis=0).T).sum() + .12 for q in strokes]; tt = T0 + (T1 - T0) * np.r_[0, np.cumsum(ln)] / sum(ln); r = np.array([[np.cos(.10), np.sin(.10)], [-np.sin(.10), np.cos(.10)]])
     for i, q in enumerate(strokes): q = np.c_[q[:, 0] - .16 * (q[:, 1] - 1) , q[:, 1]] @ r.T; p.stroke(q * s + o, 13.5, BLUE, tt[i], tt[i + 1] - .02, soft=.03, k=.93, rough=.3, press=lambda x: .82 + .3 * np.sin(np.pi * x) ** 2, seed=i + 1)
-    c = np.array([L + a + 140 + b / 2 + 14, base - 106]); p.stroke([c + [np.cos(v) * (b * .5 + 88 + 4 * v), np.sin(v) * (200 + 5 * v)] for v in np.linspace(-2.5, 4.35, 140)], 7, RED, beat(44), beat(46), k=.72, rough=.7, press=lambda x: .7 + .5 * np.sin(np.pi * x))
+    c = np.array([L + a + 140 + b / 2 + 14, base - 106]); p.stroke([c + [np.cos(v) * (b * .5 + 88 + 4 * v), np.sin(v) * (200 + 5 * v)] for v in np.linspace(-2.5, 4.35, 140)], 7, RED, beat(86), beat(88), k=.72, rough=.7, press=lambda x: .7 + .5 * np.sin(np.pi * x))
     n = hills(23, 620, 5600, 3900); e = lambda x, y: (np.abs((x - X) / 2050) ** 2.6 + np.abs((y - Y) / 1080) ** 2.6) ** (1 / 2.6); f = lambda x, y: e(x, y) * 1.12 + .34 * n(x, y) * smooth(e(x, y) * 1.5 - .75)
-    p.contours((0, 0, 5600, 3900), f, 16, 5.2, SEPIA, CUT[4] - .3, beat(47), lambda x, y: (np.arctan2(y - Y, x - X) + np.pi) / 6.3, lambda x, y: smooth((np.minimum(f(x, y), e(x, y) * 1.35) - .80) / .09), k=.62, soft=.3)
-    q = o + np.array([330, 60]); return p, None, [(0, 0), (30, 0)], 60, [], q, X + 0, Y
-def shot4b(): r = five(); q, X, Y = r[5:]; t = CUT[4]; return r[0], [(t - .3, q[0] + 60, q[1] + 90, 1500, 13, 12), (15.4, q[0] + 40, q[1] + 70, 1390, 6, 10)], r[2], 90, []
-def shot5(): r = five(); X, Y = r[6:]; t = CUT[5]; return r[0], [(t - .2, X + 25, Y - 30, 3560, 0, 0), (t + 1.6, X + 25, Y - 30, 3700, 0, 0), (20.6, X + 25, Y - 30, 3900, 0, 0)], r[2], 0, []
-SHOTS = [one, two, three, four, shot4b, shot5]
+    p.contours((0, 0, 5600, 3900), f, 16, 5.2, SEPIA, CUT[8] - .3, beat(89), lambda x, y: (np.arctan2(y - Y, x - X) + np.pi) / 6.3, lambda x, y: smooth((np.minimum(f(x, y), e(x, y) * 1.35) - .80) / .09), k=.62, soft=.3)
+    q = o + np.array([330, 60]); return p, None, [(0, 0), (60, 0)], 60, [], q, X + 0, Y
+def hand(): r = five(); q, X, Y = r[5:]; t = CUT[8]; return r[0], [(t - .3, q[0] + 60, q[1] + 90, 1500, 13, 12), (CUT[9] + .3, q[0] + 40, q[1] + 70, 1390, 6, 10)], r[2], 90, []
+def title(): r = five(); X, Y = r[6:]; t = CUT[9]; return r[0], [(t - .2, X + 25, Y - 30, 3560, 0, 0), (t + 1.6, X + 25, Y - 30, 3700, 0, 0), (CUT[10] + .3, X + 25, Y - 30, 3900, 0, 0)], r[2], 0, []
+SHOTS = [one, two, two20, clip30, hall30, rise40, banner40, team40, hand, title]
 @functools.lru_cache(1)
 def scene(i):
     p, keys, fk, power, layers = SHOTS[i](); k = np.array(keys, float); k[:, 3] = np.log(k[:, 3]); fk = np.array(fk, float); return p, PchipInterpolator(k[:, 0], k[:, 1:]), PchipInterpolator(fk[:, 0], fk[:, 1]), power, layers
@@ -158,7 +189,7 @@ def look(i, t):
         o = o + f / n
     return focus(o.astype(f32), C, .12, power, float(fk(t)))
 def picture(n):
-    t = (n + .0) / FPS; i = next((j for j in range(6) if t < CUT[j + 1] - 1e-6), None)
+    t = (n + .0) / FPS; i = next((j for j in range(10) if t < CUT[j + 1] - 1e-6), None)
     if i is None: return np.zeros((H, W, 3), np.uint8)
     o = look(i, t); g = VIG * (1 + .035 * np.sin(t * .9 + .4) * GLOW + .03 * GLOW); o = o * g[..., None]
     b = cv2.resize(o, (W // 8, H // 8), interpolation=cv2.INTER_AREA); b = cv2.resize(cv2.GaussianBlur(b, (0, 0), 30 * Q), (W, H), interpolation=cv2.INTER_LINEAR); o = o * .90 + b * .115          # the softness of an old lens
