@@ -7,7 +7,7 @@ A film of 23 seconds that tells CMR Hackfest as an old map: the compass finds Ka
     Q=.25 bash draw.sh draft 4                   # a quarter of the size; Q=1 is 3840 x 2166
     SOUND=film.mp4 bash join.sh draft out.mp4 17
 
-Not in this repository, because they are not ours to publish: the photos (`stage.jpg`, `hall.jpg`, `stand3.jpg`, `stand4.jpg`, `college.jpg`), the music, and the finished film.
+Not in this repository, because they are not ours to publish: the photos (`stage.jpg`, `hall.jpg`, `college.jpg`), the music, and the finished film.
 
 ## Sources
 

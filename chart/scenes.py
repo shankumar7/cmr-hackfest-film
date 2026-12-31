@@ -83,30 +83,29 @@ def three():
     w = c.measure('Thirty-Six Hours: CMR Hackfest 3.0', 236, 'head'); c.text('Thirty-Six Hours: CMR Hackfest 3.0', 1750, 352, 236 * 3350 / w, 'head', k, anchor='m', worn=.3); rule(c, 60, 432, 3440, 3)
     for i, l in enumerate(('Students Build Against', 'The Clock At', 'Kandlakoya')): c.text(l, 560, 520 + i * 70, 62, 'bodyb', k, anchor='m')
     rule(c, 420, 700, 700, 3); n = column(c, STORY, 80, 720, 960, 40, 48.5); print('column', n)
-    s = art('stage'); s = s[round(.09 * s.shape[0]):]; q = 2300 * Q / s.shape[1]; s = cv2.resize(s, None, fx=q, fy=q, interpolation=cv2.INTER_AREA if q < 1 else cv2.INTER_CUBIC); y0, x0 = round(500 * Q), round(1130 * Q); s = s[:c.h - y0, :c.w - x0]; c.base[y0:y0 + s.shape[0], x0:x0 + s.shape[1]] = np.clip(c.base[y0:y0 + s.shape[0], x0:x0 + s.shape[1]] * (s * .97 + .03), 0, 1)
-    c.text('On stage at CMR Hackfest 3.0.', 1130, 1745, 46, 'ital', k); c.text('The screen: 36 hours, national level, a prize pool of two lakh rupees.', 1130, 1807, 46, 'ital', k)
+    s = art('stage'); s = s[round(.09 * s.shape[0]):round(.795 * s.shape[0])]; q = 2300 * Q / s.shape[1]; s = cv2.resize(s, None, fx=q, fy=q, interpolation=cv2.INTER_AREA if q < 1 else cv2.INTER_CUBIC); y0, x0 = round(500 * Q), round(1130 * Q); s = s[:c.h - y0, :c.w - x0]; c.base[y0:y0 + s.shape[0], x0:x0 + s.shape[1]] = np.clip(c.base[y0:y0 + s.shape[0], x0:x0 + s.shape[1]] * (s * .97 + .03), 0, 1)
+    c.text('On stage at CMR Hackfest 3.0.', 1130, 1490, 46, 'ital', k); c.text('The screen: 36 hours, national level, a prize pool of two lakh rupees.', 1130, 1552, 46, 'ital', k)
     c.fold(1750, 0, 1770, 2320, .35); p.sheet(c.base, 3800, 2690, 3500, 2.2, 13, .4, .12); t = CUT[2]
     p.stroke([[1300, 330], [6900, 130]], 7, INK, 0, .1, k=.6); p.stroke([[1300, 372], [6900, 172]], 2.5, INK, 0, .1, k=.6)
     stamp(p, 'logo_25', 3060, 960, 860, 2.6, beat(18) - .05, .84); stamp(p, 'logo_college', 4530, 905, 790, 2.4, beat(20), .80, seed=6)
     f = hills(14, 700, 6900, 4700); p.contours((300, 300, 3700, 3300), f, 18, 5, SEPIA, t, beat(25), lambda x, y: (x - 300) / 2600 * .7 + (y - 300) / 3000 * .3, lambda x, y: smooth((2700 - x + 300 * np.sin(y / 400)) / 700) * smooth((x - 400) / 400) * smooth((3000 - y) / 700), k=.62)
     return p, [(t - .2, 3560, 1700, 4150, 6.0, 32), (beat(22), 3680, 1760, 4180, 4.2, 32), (10.2, 3800, 1850, 4080, 2.8, 31)], [(0, 0), (12, 0)], 50, []
 def four():
-    "The hall, and the stand: 3.0 becomes 4.0."
+    "The hall of Hackfest 3.0, and the themes its teams worked on."
     p = Plate(7000, 4700, 41, (218, 206, 181)); t = CUT[3]; g = art('hall'); g = (g ** 1.35)[round(.10 * g.shape[0]):round(.93 * g.shape[0])]; q = 2350 * Q / g.shape[1]; g = cv2.resize(g, None, fx=q, fy=q, interpolation=cv2.INTER_AREA if q < 1 else cv2.INTER_CUBIC)
     m = Plate(2470, g.shape[0] / Q + 120, 42, (226, 216, 194)); a, b = round(60 * Q), round(60 * Q); g = g[:m.h - 2 * a, :m.w - 2 * b]; m.base[a:a + g.shape[0], b:b + g.shape[1]] *= g; p.sheet(m.base, 2350, 2350, 2470, 3.2, 13, .42, .12); p.shade = (2350, 2400)
     m2 = onpaper(1500, 2600, 43, (222, 211, 188), 1 - .7 * (1 - chart('oro', (1500, 1500, 2250, 2800), 2.))); p.sheet(m2.base, 6300, 2300, 1500, -4, 11)
     stamp(p, 'logo_ceer', 2700, 1010, 1180, 2, beat(26) + .02, .82, seed=8)
     f = hills(19, 760, 7000, 4700); p.contours((800, 200, 5600, 1900), f, 17, 5, rgb(140, 84, 50), t - .1, beat(33), lambda x, y: (x - 800) / 4300, lambda x, y: smooth((1750 - y + 200 * np.sin(x / 500)) / 600) * smooth((y - 250) / 300), k=.6)
-    p.stroke([[3640, 3290], [3560, 1350], [5110, 1240], [5230, 3190], [3650, 3290]], 13, INK, t, beat(29), k=.85, rough=.6)
     # the headline: the paper showing through the picture
     z = Plate(7000, 4700, 41); z.base[:] = 1; z.inks = []
     for i, l in enumerate(('Thirty-Six Hours', 'One Campus', 'Prizes Up To Two Lakh')): z.text(l, 2350 + i * 10, 2230 + i * 190, 178, 'head', np.zeros(3, f32), beat(27 + i), anchor='m', angle=-3.2, k=1., worn=.18, soft=.18)
     p.light = z.inks
-    def stand(n, y0, y1, w, s=0):
-        a = art(n); a = a[round(y0 * a.shape[0]):round(y1 * a.shape[0])]; k = w * Q / a.shape[1]; a = cv2.resize(a, None, fx=k, fy=k, interpolation=cv2.INTER_AREA if k < 1 else cv2.INTER_CUBIC); h, w = a.shape[:2]; y, x = np.mgrid[:h, :w].astype(f32); e = np.minimum(np.minimum(x, w - x) / w, np.minimum(y, h - y) / h); m = smooth(e * 11 + .3 * noise(w, h, 300 * Q, 4, 4) - .1); return 1 - (1 - a) * m[..., None]
-    d = beat(32)
-    L = [(stand('stand3', .02, .84, 1330), 4390, 2240, -4, 170, lambda t: .93 * (1 - smooth((t - d + .22) / .5)), (0, 0)), (stand('stand4', .03, .95, 1500), 4400, 2230, -4, 170, lambda t: .95 * smooth((t - d + .22) / .42), (0, 0))]
-    return p, [(t - .2, 2960, 2010, 4450, -4.6, 28), (beat(30), 3060, 2020, 4380, -3.0, 27), (13.6, 3330, 2060, 4180, 0, 26)], [(0, 0), (15, 0)], 50, L
+    c = Plate(1360, 1700, 44, (229, 220, 197)); k = rgb(38, 35, 38); rule(c, 60, 60, 1300, 7); rule(c, 60, 74, 1300, 2.5); c.text('The Themes', 680, 232, 168, 'head', k, anchor='m'); rule(c, 60, 290, 1300, 3); rule(c, 60, 1636, 1300, 2.5); rule(c, 60, 1646, 1300, 7); p.sheet(c.base, 4400, 2290, 1360, -2.4, 13, .42, .12)
+    ca, sa = np.cos(np.radians(2.4)), np.sin(np.radians(2.4))
+    for i, l in enumerate(('Health', 'Agriculture', 'Clean Energy', 'Smart Education', 'Generative AI', 'Robotics & Drones', 'Internet of Things', 'Open Innovation')):
+        u, v = 0, 425 + i * 156 - 850; p.text(l, 4400 + u * ca - v * sa, 2290 + u * sa + v * ca, 112, 'body', k, beat(27 + i * .75), anchor='m', angle=2.4, soft=.16, worn=.2, step=.008)
+    return p, [(t - .2, 2960, 2010, 4450, -4.6, 28), (beat(30), 3060, 2020, 4380, -3.0, 27), (13.6, 3330, 2060, 4180, 0, 26)], [(0, 0), (15, 0)], 50, []
 def spline(P, n=26):
     P = np.array(P, float); P = np.vstack([2 * P[0] - P[1], P, 2 * P[-1] - P[-2]]); o = []
     for i in range(1, len(P) - 2):

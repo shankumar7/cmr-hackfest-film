@@ -22,9 +22,6 @@ def sharp(g, s, k): return np.clip(g + k * (g - cv2.GaussianBlur(g, (0, 0), s)),
 # Last year's stage and hall, from the photos of Hackfest 3.0.
 a = sharp(grey(S + 'stage.jpg', 2200), 6, .9); save('stage', two(halftone(tone(a, 1, 98.5, .8), 7.4), (.10, .17, .18), (.93, .97, .95)))
 a = sharp(grey(S + 'hall.jpg', 2200), 9, .8); save('hall', two(halftone(tone(a, 1, 98.5, .72), 8.6), (.13, .11, .09), (.93, .91, .86)))
-# The stand of 3.0, and the same stand for 4.0.
-a = cv2.imread(S + 'stand3.jpg'); print('stand 3', a.shape); a = sharp(grey(a, 1500), 5, .6); save('stand3', two(halftone(tone(a, 1, 99, .8), 6.6, mix=.5), (.14, .12, .10), (.95, .93, .88)))
-a = cv2.imread(S + 'stand4.jpg'); print('stand 4', a.shape); a = sharp(grey(a, 1500), 5, .6); save('stand4', two(halftone(tone(a, 1, 99, .72), 6.6, mix=.5), (.14, .12, .10), (.95, .93, .88)))
 
 # The college as an engraving: outlines, and lines that swell in the dark.
 g = grey(S + 'college.jpg', 2900, (0, 40, 1213, 470)); h, w = g.shape
