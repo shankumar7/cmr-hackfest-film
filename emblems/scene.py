@@ -1,6 +1,6 @@
 """The logos come in one after another, break, and their pieces turn into three logos.
 
-python3 scene.py CUT OUT FRAMES [wide=3840] [samples=64] [fps=30]      FRAMES like 0:890 or 12,300 or 0:890:20
+python3 scene.py CUT OUT FRAMES [wide=3840] [samples=64] [fps=30] [look=silver]      FRAMES like 0:890 or 12,300 or 0:890:20
 CUT is what pieces.py made. Times in here are the hits of the music, in seconds.
 """
 import math, pickle, sys
@@ -16,7 +16,8 @@ CUTS = [0, 10.26, 14.11, 16.79, 99]
 CLOSE = [[10.26, 11.22, 11.37, 11.69, 12.13, 12.86, 13.06, 13.64], [14.11, 14.37, 14.78, 15.12, 15.40, 15.69, 16.05, 16.25, 16.62]]
 LAND = [17.38, 17.73, 18.12, 18.61, 18.86, 19.07, 19.8, 20.0, 20.38, 20.73, 21.12, 21.3, 21.62, 22.07, 22.43, 23.0]
 LAST, SHINE = 23.64, 26.34
-END = {'college': (0, 0), 'ceer_end': (-5.85, .1), 'hack_end': (5.55, .1)}
+END = {'college': (0, .95), 'ceer_end': (-5.85, 1.05), 'hack_end': (5.55, 1.05), 'title': (0, -3.25)}
+TITLE = 25.2    # the line under the logos fades in until the hit at 26.34
 rise = lambda x: 1 - np.exp(-4 * np.clip(x, 0, None))
 ease = lambda x: (lambda y: y * y * (3 - 2 * y))(np.clip(x, 0, 1))
 
@@ -72,10 +73,11 @@ class Broken(Pieces):
 class Built(Pieces):
     """The three last logos: every piece lands on a hit."""
     def plan(s):
-        N = np.array(s.names)[s.logo]; key = np.where(N == 'college', np.linalg.norm(s.c * (.8, 1, 1) - (0, .2, 0), axis=1) / 3.2, np.linalg.norm(s.c, axis=1) / 2.2 + .12) + .33 * s.r[:, 0]
-        order = np.argsort(key); w = np.linspace(.75, 1.25, len(LAND)); at = np.searchsorted(np.cumsum(w) / w.sum(), (np.arange(s.n) + .5) / s.n); s.land = np.empty(s.n); s.land[order] = np.array(LAND)[np.minimum(at, len(LAND) - 1)]
+        N = np.array(s.names)[s.logo]; s.lift = np.array([END[k][1] for k in s.names])[s.logo]; key = np.where(N == 'title', 9, np.where(N == 'college', np.linalg.norm(s.c * (.8, 1, 1) - (0, .2, 0), axis=1) / 3.2, np.linalg.norm(s.c, axis=1) / 2.2 + .12)) + .33 * s.r[:, 0]
+        order = np.argsort(key); w = np.linspace(.75, 1.25, len(LAND)); m = (N != 'title').sum(); at = np.searchsorted(np.cumsum(w) / w.sum(), (np.arange(s.n) + .5) / m); s.land = np.empty(s.n); s.land[order] = np.array(LAND)[np.minimum(at, len(LAND) - 1)]
         c = np.where(N == 'college')[0]; d = c[np.argsort(-s.area[c] + 100 * (abs(s.c[c, 0]) > .5) + 100 * (s.c[c, 1] < .3))[:1]]; s.land[d] = LAST
-        s.dur = np.minimum(3.2 + 1.6 * abs(s.r[:, 1]), s.land - CUTS[3] + .5)
+        s.word = N == 'title'; s.land[s.word] = CUTS[3] - 1
+        s.dur = np.minimum(3.2 + 1.6 * abs(s.r[:, 1]), s.land - CUTS[3] + .5); s.dur[s.word] = 1
     def pose(s, part, t):
         r = s.r; one = np.ones(s.n); x = np.clip((t - s.land + s.dur) / s.dur, 0, 1); u = .45 * x * x + .55 * x * x * (3 - 2 * x); left = 1 - u; go = t - CUTS[3]
         a = np.arctan2(s.c[:, 1], s.c[:, 0]) + r[:, 0] * 1.1 + .22 * go + .9 * u; rad = 1.5 + 2.1 * abs(r[:, 1])
@@ -85,7 +87,7 @@ class Built(Pieces):
         p = goal * u[:, None] + away * left[:, None]; ang = r[:, 5] * (5 * left ** 1.2) + left * .35 * go * r[:, 2] + r[:, 2] * .035 * seam * on
         sweep = .05 * math.sin((t - LAST) * .55) * float(ease((t - LAST) / 2)); Q = turn(np.tile([0, 1., 0], (s.n, 1)), one * sweep)
         c = s.home; p = c + move(Q, p - c); q = mul(Q, turn(s.axis, ang)); flash = .10 * np.exp(-done / .13) * on + .05 * np.exp(-max(t - LAST, 0) / .3) * (t >= LAST)
-        return p, q, ease((t - CUTS[3]) / .12 + .4) * one, ease((t - s.land + .42) / .46), flash, one
+        return p, q, np.where(s.word, ease((t - TITLE - .35 * (s.c[:, 0] / 10.4 + .5)) / .8), ease((t - CUTS[3]) / .12 + .4)), ease((t - s.land + .42) / .46), flash, one
 
 
 class Dust(Pieces):
@@ -118,8 +120,8 @@ def light(part, t):
     if part == 0: return ((t * .26) % 2.6) - 1.3, .16, .10
     if part < 3: return math.sin(t * 1.1), .12, .055
     if t < LAST: return ((t * .3) % 2.6) - 1.3, .16, .10
-    if t < SHINE: return -1.5 + 3.2 * float(ease((t - LAST) / 1.9)), .60, .10 + .10 * float(ease((t - LAST) / 1.2))
-    return -1.5 + 3.2 * float(ease((t - SHINE) / 2.4)), .45, .20
+    if t < SHINE: return -1.5 + 3.2 * float(ease((t - LAST) / 1.9)), .60, .10 + .16 * float(ease((t - LAST) / 1.2))
+    return -1.5 + 3.2 * float(ease((t - SHINE) / 2.4)), .45, .26
 
 
 # ---------------------------------------------------------------- building the scene
@@ -127,7 +129,7 @@ def nodes(m):
     m.use_nodes = True; t = m.node_tree; t.nodes.clear(); return t, (lambda kind, **k: (lambda n: ([setattr(n, a, b) for a, b in k.items()], n)[1])(t.nodes.new(kind))), t.links.new
 
 
-def material(name, pic, nor, old):
+def material(name, pic, nor, old, colour=False):
     """A coloured metal with the drawing of the logo. The colour of the object says: seen, from old to new, flash."""
     m = bpy.data.materials.new(name); t, new, link = nodes(m); info = new('ShaderNodeObjectInfo'); sep = new('ShaderNodeSeparateColor'); link(info.outputs['Color'], sep.inputs[0])
     steel = (.34, .36, .355, 1); col = None; bump = None
@@ -144,7 +146,7 @@ def material(name, pic, nor, old):
     r = new('ShaderNodeMapRange'); r.inputs[1].default_value = .3; r.inputs[2].default_value = .7; r.inputs[3].default_value, r.inputs[4].default_value = (.20, .42) if pic else (.24, .5); link(fine.outputs[0], r.inputs[0]); link(r.outputs[0], b.inputs['Roughness'])
     bp = new('ShaderNodeBump'); bp.inputs['Strength'].default_value = .13 if pic else .6; bp.inputs['Distance'].default_value = .02 if pic else .05; link(fine.outputs[0], bp.inputs['Height'])
     if bump: link(bump, bp.inputs['Normal'])
-    link(bp.outputs[0], b.inputs['Normal']); b.inputs['Metallic'].default_value = 1
+    link(bp.outputs[0], b.inputs['Normal']); b.inputs['Metallic'].default_value = .75 if pic and colour else 1
     if col: link(col, b.inputs['Base Color'])
     else: b.inputs['Base Color'].default_value = steel if name != 'chip' else (.9, .66, .34, 1)
     glow = new('ShaderNodeEmission'); link(sep.outputs[2], glow.inputs['Strength'])
@@ -178,10 +180,10 @@ class Group:
             for j, c in enumerate(s.f[i]): c.keyframe_points.foreach_set('co', np.array([f - 1, vals[i, j, 0], f, vals[i, j, 1], f + 1, vals[i, j, 2]], np.float32)); c.update()
 
 
-def build(cut, wide, samples, fps):
+def build(cut, wide, samples, fps, look):
     bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; store = pickle.load(open(cut / 'pieces.pkl', 'rb')); pics = {}
     for n in store:
-        c = bpy.data.images.load(str(cut / f'{n}_c.png')); c.alpha_mode = 'CHANNEL_PACKED'; d = bpy.data.images.load(str(cut / f'{n}_n.png')); d.colorspace_settings.name = 'Non-Color'; pics[n] = (c, d)
+        c = bpy.data.images.load(str(cut / f'{n}_{"k" if look == "colour" else "c"}.png')); c.alpha_mode = 'CHANNEL_PACKED'; d = bpy.data.images.load(str(cut / f'{n}_n.png')); d.colorspace_settings.name = 'Non-Color'; pics[n] = (c, d)
     side = material('side', None, None, None); mats = {}
     def thing(p, name, i):
         me = bpy.data.meshes.new(f'{name}{i}'); me.from_pydata(p['v'].tolist(), [], p['front'] + p['other']); k = len(p['front'])
@@ -189,7 +191,7 @@ def build(cut, wide, samples, fps):
         for key, uv in (('uv', p['uv']), ('old', p.get('olduv'))):
             if uv is not None: me.uv_layers.new(name=key).data.foreach_set('uv', uv[at].ravel())
         old = p.get('old'); key = (name, old)
-        if key not in mats: mats[key] = material(f'{name} {old}', *pics[name], pics[old] if old else None)
+        if key not in mats: mats[key] = material(f'{name} {old}', *pics[name], pics[old] if old else None, look == 'colour')
         me.materials.append(mats[key]); me.materials.append(side); o = bpy.data.objects.new(me.name, me); sc.collection.objects.link(o); return o
     first, last = [n for n in store if n in PLACE], [n for n in END if n in store]
     a = Group(Broken(first, store, 3), [thing(p, n, i) for n in first for i, p in enumerate(store[n]['pieces'])]); b = Built(last, store, 5); b.plan(); b = Group(b, [thing(p, n, i) for n in last for i, p in enumerate(store[n]['pieces'])])
@@ -226,12 +228,13 @@ def aim(cam, part, t):
     p, at, view, sharp, roll = camera(part, t); z = (Vector(p) - Vector(at)).normalized(); x = Vector((0, 1, 0)).cross(z).normalized(); q = Matrix((x, z.cross(x), z)).transposed().to_quaternion() @ Quaternion((0, 0, 1), roll); return p, q, view, sharp
 
 
-def main(cut, out, frames, wide=3840, samples=64, fps=30):
-    out = Path(out); out.mkdir(parents=True, exist_ok=True); sc, a, b, d, cam, (band, power, base) = build(Path(cut), int(wide), int(samples), int(fps)); fps = int(fps)
+def main(cut, out, frames, wide=3840, samples=64, fps=30, look='silver'):
+    out = Path(out); out.mkdir(parents=True, exist_ok=True); sc, a, b, d, cam, (band, power, base) = build(Path(cut), int(wide), int(samples), int(fps), look); fps = int(fps)
     todo = range(*map(int, frames.split(':'))) if ':' in frames else map(int, frames.split(','))
     for f in todo:
         t = f / fps; part = next(i for i in range(4) if CUTS[i] <= t + 1e-6 < CUTS[i + 1])
         (b.hide if part < 3 else a.hide)(); (a if part < 3 else b).put(part, f, fps); d.put(part, f, fps); band.outputs[0].default_value, power.outputs[0].default_value, base.outputs[0].default_value = light(part, t)
+        if look == 'colour': base.outputs[0].default_value = max(.60, base.outputs[0].default_value * 2.6)
         for k in (-1, 0, 1):
             p, q, view, sharp = aim(cam, part, (f + k) / fps); cam.location = p; cam.rotation_quaternion = q; cam.keyframe_insert('location', frame=f + k); cam.keyframe_insert('rotation_quaternion', frame=f + k)
         cam.data.sensor_fit = 'VERTICAL'; cam.data.angle = 2 * math.atan(view / 2); cam.data.dof.use_dof = sharp > 0

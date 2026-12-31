@@ -7,7 +7,10 @@ on:
         description: Width of the pictures
         default: "3840"
       samples:
-        default: "64"
+        default: "48"
+      look:
+        description: silver or colour
+        default: silver
       parts:
         description: Number of parts the work is cut into
         default: "60"
@@ -67,10 +70,11 @@ jobs:
         env:
           WIDE: ${{ inputs.wide }}
           SAMPLES: ${{ inputs.samples }}
+          LOOK: ${{ inputs.look }}
           PART: ${{ matrix.part }}
           PARTS: ${{ inputs.parts }}
         run: |
-          cd emblems && python scene.py cut out "$PART:892:$PARTS" "wide=$WIDE" "samples=$SAMPLES" > log.txt 2>&1 || { tail -30 log.txt; exit 1; }
+          cd emblems && python scene.py cut out "$PART:892:$PARTS" "wide=$WIDE" "samples=$SAMPLES" "look=$LOOK" > log.txt 2>&1 || { tail -30 log.txt; exit 1; }
           echo "$(find out -name '*.png' | wc -l) pictures in $SECONDS s"
       - uses: actions/upload-artifact@v4
         if: always()

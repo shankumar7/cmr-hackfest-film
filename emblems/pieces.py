@@ -9,9 +9,9 @@ from shapely import geometry as G, ops
 
 # name: (width of its longer side in the scene, number of cells it breaks into, thickness)
 SIZE = {'25': (4.2, 46, .34), 'nirf': (2.3, 12, .24), 'ugc': (2.3, 15, .22), 'naac': (2.5, 17, .24), 'nba': (2.35, 14, .24), 'jntuh': (2.5, 17, .24),
-        'aicte': (2.5, 17, .26), 'idea': (2.35, 12, .24), 'college': (5.7, 44, .22), 'ceer_end': (4.5, 26, .18), 'hack_end': (3.4, 30, .26)}
+        'aicte': (2.5, 17, .26), 'idea': (2.35, 12, .24), 'college': (5.7, 44, .22), 'ceer_end': (4.5, 26, .18), 'hack_end': (3.4, 30, .26), 'title': (10.4, 0, .12)}
 RING = ['nirf', 'ugc', 'naac', 'nba', 'jntuh', 'aicte', 'idea']
-PLAIN = ('nirf', 'ugc', 'nba', 'idea', 'college')    # one metal all over; the others keep light and dark parts
+PLAIN = ('nirf', 'ugc', 'nba', 'idea', 'college', 'title')    # one metal all over; the others keep light and dark parts
 
 
 def outline(alpha, k):
@@ -84,7 +84,7 @@ def mesh(p, thick):
 
 
 def surface(a, k, edge, plain):
-    """Silver: light and dark metal after the light and dark of the drawing, and a normal map with bevelled edges and relief."""
+    """The colours, run on past the edge; silver: light and dark metal after the light and dark of the drawing, and a normal map with bevelled edges and relief."""
     al = a[..., 3]; hard = al > 235
     _, lab = cv2.distanceTransformWithLabels((~hard).astype(np.uint8), cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL)
     ys, xs = np.where(hard); ids = lab[ys, xs]; ref = np.zeros(lab.max() + 1, np.int64); ref[ids] = np.arange(len(ys)); near = ref[lab]
@@ -97,15 +97,15 @@ def surface(a, k, edge, plain):
     h = cv2.GaussianBlur(bevel.astype(np.float32), (0, 0), max(1.6, .0052 / k)) + cv2.GaussianBlur(lum, (0, 0), max(1.4, .0045 / k)) * .020 / k; h = h.astype(np.float32)
     gx = cv2.Sobel(h, cv2.CV_32F, 1, 0, ksize=3) / 8; gy = cv2.Sobel(h, cv2.CV_32F, 0, 1, ksize=3) / 8
     n = np.dstack([-gx, gy, np.ones_like(gx)]); n /= np.linalg.norm(n, axis=2, keepdims=True)
-    tone = ((.36 + .58 * lum) * 255).astype(np.uint8); return np.dstack([tone] * 3), ((n * .5 + .5) * 65535).astype(np.uint16)
+    tone = ((.36 + .58 * lum) * 255).astype(np.uint8); return rgb, np.dstack([tone] * 3), ((n * .5 + .5) * 65535).astype(np.uint16)
 
 
 def main(art, out):
     out = Path(out); out.mkdir(exist_ok=True); rng = np.random.default_rng(25); store, shape_of, alpha_of = {}, {}, {}
     for name, (size, cells, thick) in SIZE.items():
         a = cv2.cvtColor(cv2.imread(f'{art}/{name.removesuffix("_end")}.png', -1), cv2.COLOR_BGRA2RGBA); k0 = size / max(a.shape[:2]); a = cv2.copyMakeBorder(a, 24, 24, 24, 24, cv2.BORDER_CONSTANT, value=(0, 0, 0, 0)); h, w = a.shape[:2]; k = k0
-        shape = outline(a[..., 3], k); ps = shatter(shape, cells, rng); rgb, nor = surface(a, k, .075 if name in ('college', 'hack_end') else .055, name in PLAIN)
-        cv2.imwrite(f'{out}/{name}_c.png', cv2.cvtColor(np.dstack([rgb, a[..., 3]]), cv2.COLOR_RGBA2BGRA)); cv2.imwrite(f'{out}/{name}_n.png', nor[..., ::-1])
+        shape = outline(a[..., 3], k); ps = shatter(shape, cells, rng) if cells else parts(shape); colour, rgb, nor = surface(a, k, .075 if name in ('college', 'hack_end') else .055, name in PLAIN)
+        cv2.imwrite(f'{out}/{name}_c.png', cv2.cvtColor(np.dstack([rgb, a[..., 3]]), cv2.COLOR_RGBA2BGRA)); cv2.imwrite(f'{out}/{name}_k.png', cv2.cvtColor(np.dstack([colour, a[..., 3]]), cv2.COLOR_RGBA2BGRA)); cv2.imwrite(f'{out}/{name}_n.png', nor[..., ::-1])
         shape_of[name], alpha_of[name] = shape, (a[..., 3], k); store[name] = dict(size=(w * k, h * k), thick=thick, pieces=[])
         for p in ps:
             v, f, o = mesh(p, thick); c = np.r_[np.array(p.representative_point().coords[0]) * .3 + np.array(p.centroid.coords[0]) * .7, 0]
