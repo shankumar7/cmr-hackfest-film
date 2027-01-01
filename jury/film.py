@@ -4,9 +4,12 @@ END=59
 import json; J={int(k):v for k,v in json.load(open('people.json')).items()}      # for each track: tr (teams), n (name, line by line), r (role), f (one fact, or null)
 INK,PALE=rgb(44,50,50),rgb(226,226,214)
 CREAM,MIST,ICE=rgb(232,234,218),rgb(222,227,220),rgb(205,222,226)
-def card(o,i,t,x,y,col,whole):                   # t: seconds since this person's five began
-    j=J[i]; a=ss(.10,.55,t); o=write(o,[(f'TRACK {i}','t',19,.30,0)],x,y,col,a); o=write(o,[(j['tr'],'t',15.5,.18,0)],x+width(f'TRACK {i}','t',19,.30)+.020,y,col,a*.85); k=[(n,'m',34,.16,66 if q==0 else 56) for q,n in enumerate(j['n'])]; o=write(o,k,x,y,col,ss(.25,.75,t)); y+=(66+56*(len(k)-1))/1080
-    if whole: b=ss(2.05,2.5,t); k=[(n,'r',19.5,.08,55 if q==0 else 37) for q,n in enumerate(j['r'])]; o=write(o,k,x,y,col,b*.95); y+=(55+37*(len(k)-1))/1080; o=write(o,[(j['f'],'s',21,.04,60)],x,y,col,ss(2.35,2.8,t)*.92) if j['f'] else o
+def card(o,i,t,x,y,col,whole):
+    def put(o,k,x,y,a,m=1.0): return write(o,k,x+.008*(1-a)**2,y,col,a*m,soft=5*(1-a)**2)
+    return card_(o,i,t,x,y,col,whole,put)
+def card_(o,i,t,x,y,col,whole,put):                   # t: seconds since this person's five began
+    j=J[i]; a=ss(.10,.55,t); o=put(o,[(f'TRACK {i}','t',20,.30,0)],x,y,a); o=put(o,[(j['tr'],'t',16.5,.18,0)],x+width(f'TRACK {i}','t',20,.30)+.020,y,a,.85); k=[(n,'m',34,.16,66 if q==0 else 56) for q,n in enumerate(j['n'])]; o=put(o,k,x,y,ss(.25,.80,t)); y+=(66+56*(len(k)-1))/1080
+    if whole: b=ss(2.05,2.5,t); k=[(n,'r',19.5,.08,55 if q==0 else 37) for q,n in enumerate(j['r'])]; o=put(o,k,x,y,b,.95); y+=(55+37*(len(k)-1))/1080; o=put(o,[(j['f'],'s',22.5,.04,62)],x,y,ss(2.35,2.9,t),.95) if j['f'] else o
     return o
 @functools.lru_cache(40)
 def pic(k,crop=None):
@@ -48,10 +51,17 @@ def drone(o,x,y,s,t,ang=0,col=INK,soft=1.0,k=.92): # a small flying machine: fla
 @functools.lru_cache(1)
 def mark():                                      # the H of Hackfest: its own logo
     a=cv2.imread('../v3/chart/art/logo_hack.png').astype(f32)/255; return a
-def opening(t):
-    n=drift(noise(3,4),.02*t,.01*t); o=mix(rgb(236,243,248),rgb(188,209,224),np.clip(ss(.1,.95,np.hypot(U-.5,(V-.48)*.8)*1.35)*.8+.35*(n-.5),0,1)); show=ss(.05,.7,t); z=1+.012*t; S,T=72,.18; A,B='CMR','ACKFEST 4.0'; hh=S*1.62; lw=hh*1.07/1920; gap=.0125; w1,w2=width(A,'m',S,T),width(B,'m',S,T); w=w1+gap*1.9+lw+gap+w2; x=.5-w/2*z; y=.5+S/2160*z
-    o=write(o,[(A,'m',S,T,0)],x,y,rgb(34,48,62),show,zoom=z); o=write(o,[(B,'m',S,T,0)],x+(w1+gap*2.9+lw)*z,y,rgb(34,48,62),show,zoom=z)
-    a=mark(); k=(lw*z*W)/a.shape[1]; g=cv2.GaussianBlur(a,(0,0),max(.3,.38/k)); m=np.array([[k,0,(x+(w1+gap*1.9)*z)*W],[0,k,y*H-S*Q*z/2-k*a.shape[0]/2]],f32); c=cv2.warpAffine(g,m,(W,H),flags=cv2.INTER_LINEAR,borderValue=(1,1,1)); return o*(1-show*(1-c))
+def opening(t):                                  # letters as tall as the H of the logo, with the city moving inside them
+    n=drift(noise(3,4),.02*t,.01*t); o=mix(rgb(238,244,249),rgb(184,206,222),np.clip(ss(.1,.95,np.hypot(U-.5,(V-.48)*.8)*1.35)*.85+.35*(n-.5),0,1)); z=1+.011*t; S,T=146,.075; lw=S*1.07/1920; g1,g2=.034,.0085; A,B,C='CMR','ACKFEST','4.0'; w1,w2,w3=[width(x,'h',S,T) for x in (A,B,C)]; w=w1+g1+lw+g2+w2+g1+w3; X=lambda d:.5+(d-w/2)*z; y=.5+S/2160*z; m=np.zeros((H,W,3),f32); one=np.ones(3,f32)
+    for word,x,t0 in ((A,0,.00),(B,w1+g1+lw+g2,.18),(C,w1+2*g1+lw+g2+w2,.45)): k=ss(t0,t0+.75,t); q=write(np.zeros_like(m),[(word,'h',S,T,0)],X(x),y,one,1,zoom=z,soft=14*(1-k)**2); m=np.maximum(m,q*k)
+    m=m[...,0]; c=fit(pic('orr2'),.50+.010*t,.56,.90+.01*t,0,.5,.50); l=level(c,.08,.74,1.1); G=grade(l,rgb(14,20,27),rgb(34,49,64),rgb(112,140,162)); sh=blur(m,16); o=o*(1-.16*np.roll(sh,int(10*Q),0))[...,None]; o=mix(o,G,m)
+    a=mark(); k=(lw*z*W)/a.shape[1]; g=cv2.GaussianBlur(a,(0,0),max(.3,.38/k)); M=np.array([[k,0,X(w1+g1)*W],[0,k,y*H-S*Q*z/2-k*a.shape[0]/2]],f32); c=cv2.warpAffine(g,M,(W,H),flags=cv2.INTER_LINEAR,borderValue=(1,1,1)); return o*(1-ss(.02,.5,t)*(1-c))
+def echo(o,i,x,y,fh,k,light=True):               # the same face once more, large and faint, as if the film had been used twice
+    l,a=stand(i,x,y,fh); d=blur(a*(1-l if light else l),5); return o*(1-k*d)[...,None] if light else screen(o,(d*k)[...,None]*rgb(190,206,212))
+def leak(o,i,u):                                 # light that falls on the film where the roll is changed
+    k=ss(0,.10,u)*np.exp(-u*(7.5 if i not in (6,9) else 6))*(1 if i not in (6,9) else .50)*(1 if u<.9 else 0)
+    if k<.01: return o
+    x=.02+1.9*u if i%2 else .98-1.9*u; g=np.exp(-((U-x+.16*(V-.5))/.20)**2)*(.6+.8*drift(noise(70+i,3),.3*u,0)); return screen(o,g[...,None]*rgb(255,170,98)*1.05*k+(g**3)[...,None]*rgb(255,236,205)*.7*k)
 def jury(t):
     a=pic('orr2',(0,.0,1,1)); s=sway(t); S=fit(a,.55+.006*t,.50,1.9+.03*t,0,.5+s[0],.60); l=level(S,.05,.82,.9); sky=ss(.60,.18,V); base=grade(l,*WARM)*(.55+.45*ss(1.0,.55,V))[...,None]; o=mix(base,paper(t,CREAM),sky*.93)
     m=np.zeros((H,W),f32); d=np.zeros((H,W),f32)
@@ -62,28 +72,28 @@ def jury(t):
     o=write(o,[('NINE TRACKS   ·   191 TEAMS','t',15,.26,0)],.5,.135,INK,ss(.10,.5,t),'c'); return write(o,[('THE JURY','m',50,.26,80)],.5,.135,INK,ss(.15,.65,t),'c')
 # ---------------------------------------------------------------- the nine: a = the figure as a landscape, b = the face, clear
 def a1(t): S=fit(pic('orr2'),.34+.008*t,.52,2.5,0,.62,.60); o=paper(t,CREAM); l,a=stand(1,.68,.40,.60+.02*t); G=grade(level(S,.05,.80),*WARM); a=np.maximum(a,ss(.60,.86,V+.10*(drift(noise(41,6),.02*t,0)-.5))*ss(.16,.52,U)*.96); return inside(o,np.where(a>.02,l,.5)*.8+.12,a,G,.34,1.06)
-def b1(t): S=fit(pic('orr2'),.40+.006*t,.56,2.3,0,.62,.84); o=paper(t,CREAM); G=grade(level(S,.05,.80),*WARM); l,a=stand(1,.69-.003*t,.42,.56+.012*t); o=veil(o,G,ss(.74,.92,V)*ss(.05,.5,U),.85); return mix(o,veil(grade(l**1.05,*SKIN),G,melt(t,.66,.84)),a)
-def a2(t): S=fit(pic('sky1',(0,.02,1,1)),.24+.012*t,.42,1.55+.02*t,0,.34,.58); o=paper(t,MIST); l,a=stand(2,.33,.33,.40+.014*t); return inside(o,l,a,grade(level(S,.08,.82),*WARM),.30,1.04)
-def b2(t): S=fit(pic('sky1',(0,.02,1,1)),.55+.008*t,.45,1.25,0,.5,.86); G=grade(level(S,.08,.85),*WARM); o=paper(t,MIST); o=veil(o,G,ss(.66,1.0,V)*ss(.75,.2,U),.75); l,a=stand(2,.30+.003*t,.41,.52+.012*t); return mix(o,veil(grade(l,*SKIN),G,melt(t,.80,1.02)),a)
+def b1(t): S=fit(pic('orr2'),.40+.006*t,.56,2.3,0,.62,.84); o=paper(t,CREAM); G=grade(level(S,.05,.80),*WARM); o=echo(o,1,0.9-.010*t,0.3,1.25+.02*t,0.2,True); l,a=stand(1,.69-.003*t,.42,.56+.012*t); o=veil(o,G,ss(.74,.92,V)*ss(.05,.5,U),.85); return mix(o,veil(grade(l**1.05,*SKIN),G,melt(t,.66,.84)),a)
+def a2(t): S=fit(pic('sky1',(0,.02,1,1)),.24+.012*t,.42,1.55+.02*t,0,.34,.58); o=paper(t,MIST); l,a=stand(2,.33,.33,.40+.014*t); G=grade(level(S,.08,.82),*WARM); C=grade(level(fit(SKY.at(3+t*5),.5,.5,.8,0,.34,.25),.20,.95),*COOL); return inside(o,l,a,mix(G,C,ss(.40,.16,V)*.80),.30,1.04)
+def b2(t): S=fit(pic('sky1',(0,.02,1,1)),.55+.008*t,.45,1.25,0,.5,.86); G=grade(level(S,.08,.85),*WARM); o=paper(t,MIST); o=veil(o,G,ss(.66,1.0,V)*ss(.75,.2,U),.75); o=echo(o,2,0.1+.010*t,0.36,1.15+.02*t,0.17,True); l,a=stand(2,.30+.003*t,.41,.52+.012*t); return mix(o,veil(grade(l,*SKIN),G,melt(t,.80,1.02)),a)
 def a3(t): S=fit(SKY.at(2+t*6),.5,.5,1.25,0); G=grade(level(S,.22,.92),*COOL); o=paper(t,ICE); l,a=stand(3,.69,.47,.74+.02*t); o=inside(o,l,a,G,.34,.98); return drone(o,.40+.05*t,.20-.012*t,.17,t,5,rgb(24,38,46),.8)
-def b3(t): S=fit(SKY.at(6+t*6),.5,.5,1.1,0); G=grade(level(S,.22,.92),*COOL); o=mix(paper(t,ICE),G,.20*ss(.8,.1,V)[...,None]*np.ones(3,f32)); o=drone(o,.47-.02*t,.16+.008*t,.115,t,-4,rgb(30,44,52),1.3,.85); l,a=stand(3,.72-.003*t,.43,.60+.012*t); return mix(o,veil(grade(l,*SKINC),G,melt(t,.86,1.04)),a)
+def b3(t): S=fit(SKY.at(6+t*6),.5,.5,1.1,0); G=grade(level(S,.22,.92),*COOL); o=mix(paper(t,ICE),G,.20*ss(.8,.1,V)[...,None]*np.ones(3,f32)); o=drone(o,.47-.02*t,.16+.008*t,.115,t,-4,rgb(30,44,52),1.3,.85); o=echo(o,3,0.93-.010*t,0.4,1.25+.02*t,0.16,True); l,a=stand(3,.72-.003*t,.43,.60+.012*t); return mix(o,veil(grade(l,*SKINC),G,melt(t,.86,1.04)),a)
 def a4(t): S=fit(ROAD.at(4.10+t*.80),.5,.5,1.30+.03*t,-14); G=grade(level(S,.10,.95,1.2),*COOL); l,a=stand(4,.27,.50,.72+.02*t,-7); o=mix(G*.92,paper(t,CREAM)*(.86+.16*l)[...,None],a*.93); return veil(o,paper(t,CREAM),ss(.40,.60,U+.10*(drift(noise(44,6),.02*t,0)-.5)),.97)
-def b4(t): S=fit(ROAD.at(5.95+t*.50),.5,.55,1.1,0,.40,.84); G=grade(level(S,.10,.95,1.1),*COOL); o=paper(t,CREAM); o=veil(o,G,ss(.70,1.0,V)*ss(.72,.25,U),.8); l,a=stand(4,.30+.003*t,.41,.54+.012*t); o=mix(o,veil(grade(l,*SKINC),G,melt(t,.76,1.0)),a); return drone(o,.56+.02*t,.15+.004*t,.10,t,5,rgb(40,52,56),1.3,.8)
-def a5(t): S=fit(pic('pcb'),.46+.012*t,.50,1.55+.04*t,-22); G=grade(level(S,.05,.80),*COOL); l,a=stand(5,.72,.50,.70+.02*t,8); o=mix(G*.9,paper(t,ICE)*(.84+.18*l)[...,None],a*.94); return veil(o,paper(t,ICE),ss(.57,.35,U+.10*(drift(noise(45,6),.02*t,0)-.5)),.97)
-def b5(t): S=fit(pic('pcb'),.5+.006*t,.5,1.3,-8); G=grade(level(S,.05,.80),*COOL); o=paper(t,ICE); l,a=stand(5,.71-.003*t,.42,.56+.012*t); return mix(o,veil(grade(l,*SKINC),screen(G*.85,grade(l,*SKINC)*.25),melt(t,.72,.92)),a)
+def b4(t): S=fit(ROAD.at(5.95+t*.50),.5,.55,1.1,0,.40,.84); G=grade(level(S,.10,.95,1.1),*COOL); o=paper(t,CREAM); o=veil(o,G,ss(.70,1.0,V)*ss(.72,.25,U),.8); o=echo(o,4,0.09+.010*t,0.38,1.15+.02*t,0.17,True); l,a=stand(4,.30+.003*t,.41,.54+.012*t); o=mix(o,veil(grade(l,*SKINC),G,melt(t,.76,1.0)),a); return drone(o,.56+.02*t,.15+.004*t,.10,t,5,rgb(40,52,56),1.3,.8)
+def a5(t): S=fit(pic('pcb'),.46+.012*t,.50,1.55+.04*t,-22); L_=level(S,.05,.80); G=grade(L_,*COOL); wv=np.exp(-(((U*.8+V*.6-.25-.62*t)%.55-.10)/.05)**2); G=screen(G,(ss(.55,.80,L_)*wv)[...,None]*rgb(150,236,255)*.95); l,a=stand(5,.72,.50,.70+.02*t,8); o=mix(G*.9,paper(t,ICE)*(.84+.18*l)[...,None],a*.94); return veil(o,paper(t,ICE),ss(.57,.35,U+.10*(drift(noise(45,6),.02*t,0)-.5)),.97)
+def b5(t): S=fit(pic('pcb'),.5+.006*t,.5,1.3,-8); G=grade(level(S,.05,.80),*COOL); o=paper(t,ICE); o=echo(o,5,0.93-.010*t,0.38,1.2+.02*t,0.16,True); l,a=stand(5,.71-.003*t,.42,.56+.012*t); return mix(o,veil(grade(l,*SKINC),screen(G*.85,grade(l,*SKINC)*.25),melt(t,.72,.92)),a)
 def a6(t): S=fit(pic('rack'),.5,.47,1.05+.06*t,0,.30,.36); G=grade(level(S,.02,.75,.8)*ss(.56,.36,V),*NIGHT); o=dark(t,rgb(40,62,74)); l,a=stand(6,.30,.47,.78+.02*t); return mix(o,screen(G*(.45+.75*l)[...,None],grade(l,rgb(0,0,0),rgb(38,56,66),rgb(126,150,156))),a)
-def b6(t): S=fit(pic('rack'),.5,.47,.95+.02*t,0,.29,.62); G=grade(level(S,.05,.9,1.2),*NIGHT); o=dark(t,rgb(38,58,70)); o=screen(o,G*(.34*ss(.60,.10,U)*ss(.22,.40,V))[...,None]); l,a=stand(6,.29+.003*t,.43,.58+.012*t); return mix(o,veil(grade(l,*SKINC),G*.45,melt(t,.86,1.06)),a)
+def b6(t): S=fit(pic('rack'),.5,.47,.95+.02*t,0,.29,.62); G=grade(level(S,.05,.9,1.2),*NIGHT); o=dark(t,rgb(38,58,70)); o=screen(o,G*(.34*ss(.60,.10,U)*ss(.22,.40,V))[...,None]); o=echo(o,6,0.07+.010*t,0.42,1.25+.02*t,0.2,False); l,a=stand(6,.29+.003*t,.43,.58+.012*t); return mix(o,veil(grade(l,*SKINC),G*.45,melt(t,.86,1.06)),a)
 def a7(t): S=fit(SKY.at(30+t*2.5),.5,.5,1.5,180); G=grade(np.clip((level(S,.0,1)-.26)*1.9,0,1),rgb(12,26,40),rgb(74,112,134),rgb(236,242,240)); o=paper(t,rgb(196,212,216)); l,a=stand(7,.70,.45,.66+.02*t); return inside(o,l,a,G,.30,1.02)
-def b7(t): S=fit(SKY.at(18+t*7),.5,.5,1.2,180); G=grade(level(S,.20,.95,1.5),*NIGHT); o=mix(dark(t,rgb(48,72,86)),G,ss(.95,.1,V)[...,None]*.62); l,a=stand(7,.71-.003*t,.43,.55+.012*t); return mix(o,veil(grade(l,*SKINC),G*.75,melt(t,.80,1.0)),a)
+def b7(t): S=fit(SKY.at(18+t*7),.5,.5,1.2,180); G=grade(level(S,.20,.95,1.5),*NIGHT); o=mix(dark(t,rgb(48,72,86)),G,ss(.95,.1,V)[...,None]*.62); o=echo(o,7,0.95-.010*t,0.4,1.2+.02*t,0.2,False); l,a=stand(7,.71-.003*t,.43,.55+.012*t); return mix(o,veil(grade(l,*SKINC),G*.75,melt(t,.80,1.0)),a)
 def loop(t,x,y,s,w,part=1.0):                    # a line of light that runs in an endless loop
     n=400; p=np.linspace(0,1,n)*2*np.pi; d=1+np.sin(p)**2; X=x*W+s*W*np.cos(p)/d; Y=y*H+s*W*1.05*np.sin(p)*np.cos(p)/d; m=np.zeros((H,W),f32); k=int(n*part); q=(np.stack([X,Y],1)*16).astype(np.int32); cv2.polylines(m,[q[:max(2,k)]],False,1,max(1,int(w*Q)),cv2.LINE_AA,4); h=int((t*.45%1)*n); g=np.zeros_like(m); cv2.polylines(g,[np.take(q,range(h,h+46),0,mode='wrap')],False,1,max(1,int(w*1.5*Q)),cv2.LINE_AA,4); m=np.clip(m+g,0,1); c=blur(m,1.0); return c[...,None]*rgb(255,214,196)+(blur(m,7)*1.5)[...,None]*rgb(236,62,48)+(blur(m,34)*2.6)[...,None]*rgb(170,24,30)
 def a8(t): o=paper(t,rgb(228,214,206)); o=o*mix(np.ones(3,f32),rgb(255,214,200),ss(.9,.2,np.hypot(U-.3,V-.5))[...,None]); l,a=stand(8,.30,.40,.66+.02*t); G=grade(l*.34,*RUST); o=mix(o,G,a); return screen(o,loop(t,.30,.80,.145,5,ss(-.2,1.3,t))*.95)
-def b8(t): o=dark(t,rgb(60,34,38)); o=screen(o,loop(t,.30,.36,.215,4)*.60); l,a=stand(8,.30+.003*t,.42,.57+.012*t); P=grade(l,*SKINR); P=P*(1-.5*melt(t,.80,1.05))[...,None]; return mix(o,P,a)
+def b8(t): o=dark(t,rgb(60,34,38)); o=screen(o,loop(t,.30,.36,.215,4)*.60); o=echo(o,8,0.08+.010*t,0.44,1.2+.02*t,0.16,False); l,a=stand(8,.30+.003*t,.42,.57+.012*t); P=grade(l,*SKINR); P=P*(1-.5*melt(t,.80,1.05))[...,None]; return mix(o,P,a)
 def a9(t): S=fit(pic('marsb'),.60+.006*t,.5,2.75+.04*t,0,.5,.80); G=grade(level(S,.06,.88),*RUST)*ss(.68,.84,V)[...,None]; l,a=stand(9,.69,.41,.56+.02*t); o=mix(dark(t,rgb(46,24,22)),G,ss(.45,.95,V)[...,None]*.45); return mix(o,screen(G*(.25+.75*l)[...,None],grade(l,rgb(10,5,6),rgb(84,46,38),rgb(184,132,104))*(1-.72*ss(.68,.86,V))[...,None]),a)
-def b9(t): S=fit(pic('marsb'),.46+.008*t,.5,1.55,0,.5,.79); G=grade(level(S,.06,.88,1.2),*RUST); o=dark(t,rgb(54,26,22)); o=veil(o,G*.75,ss(.62,.95,V)*ss(.2,.7,U),.85); l,a=stand(9,.71-.003*t,.42,.54+.012*t); o=mix(o,veil(grade(l,*SKINR),G*.8,melt(t,.80,1.0)),a); return o+embers(t,26,8,1.05,.55)*(1-a*.9)[...,None]
+def b9(t): S=fit(pic('marsb'),.46+.008*t,.5,1.55,0,.5,.79); G=grade(level(S,.06,.88,1.2),*RUST); o=dark(t,rgb(54,26,22)); o=veil(o,G*.75,ss(.62,.95,V)*ss(.2,.7,U),.85); o=echo(o,9,0.95-.010*t,0.4,1.2+.02*t,0.16,False); l,a=stand(9,.71-.003*t,.42,.54+.012*t); o=mix(o,veil(grade(l,*SKINR),G*.8,melt(t,.80,1.0)),a); return o+embers(t,26,8,1.05,.55)*(1-a*.9)[...,None]
 # ---------------------------------------------------------------- the end
 def title(t):
-    o=dark(t,rgb(26,12,10))*.6; k=ss(0,.9,t); s=blur(np.exp(-((V-.505)/.0016)**2)*ss(.62*k+.02,.0,np.abs(U-.5)),.6); line_=s[...,None]*rgb(255,150,80)*1.1+blur(s,26)[...,None]*rgb(220,60,20)*3.0; f=fire(t+3,.64,.34,23,1.2); m=np.zeros((H,W,3),f32); m=write(m,[('8 & 9 JANUARY 2027','m',62,.22,0)],.5,.505+31/1080,np.ones(3,f32),1,'c',1+.010*t)[...,0]; r=ss(.35,1.5,t+.5*(drift(noise(60,9),0,.05*t)-.5)); g=np.clip(f*1.15+rgb(196,58,18)*.92,0,1); g=g*(.72+.5*np.exp(-((V-.505)/.03)**2))[...,None]; o=screen(o,line_*(.35+.65*np.exp(-t*.5))); o=screen(o,f*(.30*np.exp(-((V-.53)/.05)**2)*ss(.5,.1,np.abs(U-.5)))[...,None]); o=mix(o,g,m*r); return screen(screen(o,blur(m*r,16)[...,None]*rgb(190,46,14)*.55),embers(t,60,6,1.0,.9))
+    o=dark(t,rgb(26,12,10))*.6; k=ss(0,.9,t); s=blur(np.exp(-((V-.505)/.0016)**2)*ss(.62*k+.02,.0,np.abs(U-.5)),.6); line_=s[...,None]*rgb(255,150,80)*1.1+blur(s,26)[...,None]*rgb(220,60,20)*3.0; f=fire(t+3,.64,.34,23,1.2); m=np.zeros((H,W,3),f32); m=write(m,[('8 & 9 JANUARY 2027','m',62,.22,0)],.5,.505+31/1080,np.ones(3,f32),1,'c',1+.010*t)[...,0]; r=ss(.35,1.5,t+.5*(drift(noise(60,9),0,.05*t)-.5)); g=np.clip(f*1.15+rgb(196,58,18)*.92,0,1); g=g*(.72+.5*np.exp(-((V-.505)/.03)**2))[...,None]; o=screen(o,line_*(.35+.65*np.exp(-t*.5))); o=screen(o,f*((.38+.5*np.exp(-t*1.1))*np.exp(-((V-.535)/.065)**2)*ss(.46,.16,np.abs(U-.5)))[...,None]); o=mix(o,g,m*r); return screen(screen(o,blur(m*r,16)[...,None]*rgb(190,46,14)*.55),embers(t,60,6,1.0,.9))
 def close(t):
     S=fit(COLL.at(.15+t*.72),.5,.5,1.03+.008*t); l=level(S,.03,.98); o=grade(l*.92+.05,*WARM); o=mix(o,S*.9,.16); o=mix(o,paper(t,MIST),(ss(.42,.02,V)*.94)[...,None]); o=mix(o,o*.72,ss(.7,1,V)[...,None]); o=write(o,[('CENTRE FOR ENGINEERING EDUCATION RESEARCH','t',13.5,.24,0)],.5,.10,INK,ss(.15,.6,t),'c'); o=write(o,[('CMR COLLEGE OF ENGINEERING & TECHNOLOGY','m',27,.17,58)],.5,.10,INK,ss(.3,.8,t),'c'); return o*(1-ss(3.15,3.95,t))
 SIDE={1:(.085,.33),2:(.565,.36),3:(.085,.34),4:(.565,.36),5:(.085,.36),6:(.565,.36),7:(.085,.36),8:(.565,.36),9:(.085,.33)}
@@ -92,7 +102,7 @@ def frame(n):
     if t<4: o=opening(t); return finish(o,n,.20)
     if t<6: return finish(jury(t-4),n)
     if t<51:
-        i=int((t-6)//5)+1; u=t-6-5*(i-1); o=globals()[f"{'a' if u<2 else 'b'}{i}"](u if u<2 else u-2); o=np.clip(o,0,1).astype(f32); lightcol=PALE if (i in(6,9) or (i in(7,8) and u>=2)) else INK; return finish(card(o,i,u,*SIDE[i],lightcol,u>=2),n,.34 if i<6 else .42,i)
+        i=int((t-6)//5)+1; u=t-6-5*(i-1); o=globals()[f"{'a' if u<2 else 'b'}{i}"](u if u<2 else u-2); o=np.clip(o,0,1).astype(f32); lightcol=PALE if (i in(6,9) or (i in(7,8) and u>=2)) else INK; o=leak(o,i,u); return finish(card(o,i,u,*SIDE[i],lightcol,u>=2),n,.34 if i<6 else .42,i)
     if t<55: return finish(title(t-51),n,.42)
     return finish(close(t-55).astype(f32),n,.30)
 if __name__=='__main__':

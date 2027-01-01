@@ -22,4 +22,4 @@ The cards, the portraits, `people.json` (names and roles), the college's footage
 | [FREE Time Lapse: Clouds and Blue Sky](https://archive.org/details/youtube-I39RKjerJss) | NatureClip: Free Stock Footage | CC BY 3.0 |
 | [East Marathon Floor, Mars](https://archive.org/details/sol-3958-b-p-2379-1-l-257atc-true-color) | Mars Exploration Rover Opportunity, NASA | marked as public domain |
 
-All four are changed in colour and cropped. Fire, sparks, drones, paper, circuit board and servers are drawn by the scripts. Letters: Barlow and Old Standard TT, SIL Open Font License 1.1.
+All four are changed in colour and cropped. Fire, sparks, drones, paper, circuit board and servers are drawn by the scripts. Letters: Bebas Neue, Barlow and Old Standard TT, SIL Open Font License 1.1.
