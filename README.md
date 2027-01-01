@@ -11,6 +11,7 @@ A two-minute film that welcomes the participants of CMR Hackfest 4.0 (8 & 9 Janu
 | `film/plan.py` | Draws the plans that are printed on the card |
 | `film/look.py`, `film/cut.py` | Colour, titles, and the finished film |
 | `film/parts.py`, `.github/workflows/draw.yml` | Share the drawing between machines (Actions, Draw, Run workflow) |
+| `jury/` | The introduction of the jury, 59 seconds: see `jury/README.md` |
 | `status/status.py` | A 22-second title for a phone status, by itself: `cd status && npm i`, then `python3 status.py . SONG OUT.mp4` |
 
 One picture, drawn on your own computer: `pip install bpy==5.3.1`, then `cd film && python shots.py rise 60:61 1280 24 out`.
