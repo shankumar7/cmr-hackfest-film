@@ -28,11 +28,13 @@ def small(i,k,im):
     if (i,k) not in _s: _s[i,k]=cv2.resize(im,(im.shape[1]//k,im.shape[0]//k),interpolation=cv2.INTER_AREA)
     return _s[i,k]
 # --- people: face middle and face height in the cut-out
-FACE={1:(802,430,400),2:(800,475,484),3:(793,668,817),4:(757,446,490),5:(802,550,540),6:(757,550,763),7:(811,585,653),8:(545,345,560),9:(757,431,451)}
-@functools.lru_cache(4)
+FACE={1:(802,430,400),2:(800,475,484),3:(793,668,817),4:(757,446,490),5:(802,550,540),6:(757,550,763),7:(811,585,653),8:(545,345,560),9:(757,431,451),
+      '1a':(555,549,600),'1b':(1110,707,700),'2b':(746,468,630),'3b':(1000,640,640)}
+@functools.lru_cache(6)
 def person(i):
     a=cv2.imread('cut/8b.png' if i==8 else f'cut/{i}.png',-1).astype(f32)/255; l=lum(a); al=a[...,3]
-    if i!=8:                                     # the picture on the card ends in a circle: let it melt away before that edge
+    if isinstance(i,str): h=al.shape[0]; al=al*(1-ss(.86,.995,np.arange(h)/h)).astype(f32)[:,None]
+    elif i!=8:                                     # the picture on the card ends in a circle: let it melt away before that edge
         h,w=al.shape; y,x=np.mgrid[:h,:w]; r=np.hypot(x-w/2,y-h/2)/(h/2); low=np.clip((y-h/2)/(h/2)*3,0,1); al=al*(1-low*ss(.84,.985,r).astype(f32))
         if i==1: al=al*(1-ss(590,690,y+(x-800)*-.05)).astype(f32)
     else: h=al.shape[0]; al=al*(1-ss(.80,.99,np.arange(h)/h)).astype(f32)[:,None]
